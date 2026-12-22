@@ -34,7 +34,7 @@ Une ligne par étape, remplie pendant le travail.
 |---|---|---|---|---|
 | 10:42 | 1 | Squelette `liste.html` complete (9 trous), 4 equipements saisis (dont un « Prete » et un « En panne »), page ouverte dans le navigateur, validateur W3C passe | Hesitation entre `<div>` et balises semantiques pour les trous de structure, et lien « Voir » vers une page encore vide | Relu le role de chaque balise (`header`, `nav`, `main`, `footer`), lien « Voir » vers `detail.html` qui sera faite en partie 5 |
 | 11:05 | 2 | `formulaire.html` cree avec le meme squelette que la liste, 4 trous completes (`name="emprunteur"`, `type="email"`, `type="date"`, `type="submit"`), `select` complete avec les 4 equipements, validation native testee (champ vide, e-mail sans @), clic sur les `label` | Au debut j'avais mis `type="text"` pour la date de sortie : aucun calendrier et on pouvait taper n'importe quoi | Remplace par `type="date"` comme pour le retour prevu, le navigateur affiche un selecteur et refuse une date invalide |
-| | 3 | | | |
+| 11:20 | 3 | Bootstrap 5.3 ajoute (CDN) sur `index.html`, `liste.html` et `formulaire.html` : navbar `navbar-expand-lg` avec marque + 2 liens + bouton de repli, lien courant en `active` + `aria-current`, contenu dans `container my-4`, tableau `table-striped table-hover`, etats en `badge`, boutons « Voir » en `btn-sm btn-outline-primary`, champs en `form-control`/`form-select`, dates en `row` + `col-md-6`, bouton `btn-primary`, footer `border-top text-center text-body-secondary`. `index.html` rempli (page d'accueil simple) | Pastille « Prete » en `bg-warning` illisible (texte blanc sur jaune), et pas de classe orange dans Bootstrap | `text-bg-warning` (voir echange IA n° 1). Aucune regle ecrite dans `style.css`, Bootstrap a suffi |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -61,13 +61,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** (durée, résultat) :
-- **Prompt envoyé** :
-- **Réponse retenue** (résumé) :
-- **Réponse rejetée ou modifiée**, avec la raison :
-- **Vérification effectuée** (documentation, test dans le navigateur, validateur) :
-- **Apprentissage** (une phrase, avec vos mots) :
+- **Partie / niveau** : partie 3, niveau 2
+- **Essai seul avant le prompt** (durée, résultat) : ~8 min. J'avais mis `badge bg-success`, `bg-warning` et `bg-danger`. Le vert et le rouge passaient bien, mais « Prete » etait en blanc sur jaune, presque illisible. J'ai essaye d'ajouter `text-dark` : ca marchait mais ca faisait deux classes pour une seule pastille.
+- **Prompt envoyé** : « Bootstrap 5.3 : badge bg-warning a un texte blanc peu lisible. Quelle est la facon prevue par Bootstrap pour avoir un texte contraste, sans CSS perso ? Et existe-t-il une classe orange ? »
+- **Réponse retenue** (résumé) : `text-bg-warning` (pareil pour `text-bg-success` et `text-bg-danger`) met le fond et une couleur de texte contrastee en une seule classe. Il n'y a pas de classe orange, `warning` est la plus proche.
+- **Réponse rejetée ou modifiée**, avec la raison : l'IA proposait une regle `.badge-orange { background: #fd7e14; }` dans `style.css`. Rejetee : la partie 3 interdit le CSS perso, et `warning` se lit deja comme « orange » pour l'utilisateur.
+- **Vérification effectuée** (documentation, test dans le navigateur, validateur) : pages *Badges* et *Color & background* de la doc 5.3, puis test dans le navigateur sur `liste.html`.
+- **Apprentissage** (une phrase, avec vos mots) : `bg-*` change seulement le fond, `text-bg-*` gere le fond et le texte ensemble pour garder un bon contraste.
 
 ### Échange n° 2
 
