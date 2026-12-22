@@ -32,7 +32,7 @@ Une ligne par étape, remplie pendant le travail.
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 10:42 | 1 | Squelette `liste.html` complete (9 trous), 4 equipements saisis (dont un « Prete » et un « En panne »), page ouverte dans le navigateur, validateur W3C passe | Hesitation entre `<div>` et balises semantiques pour les trous de structure, et lien « Voir » vers une page encore vide | Relu le role de chaque balise (`header`, `nav`, `main`, `footer`), lien « Voir » vers `detail.html` qui sera faite en partie 5 |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -43,7 +43,7 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 1 : à quoi sert `meta viewport` ? Pourquoi séparer `thead` et `tbody` ?**
 
-> Réponse :
+> Réponse : `meta viewport` indique au navigateur mobile d'utiliser la largeur réelle de l'écran. Sans cette balise, le téléphone affiche la page comme sur un ordinateur, puis la réduit : tout devient minuscule. `thead` contient la ligne des titres de colonnes et `tbody` les donnees : le navigateur et les lecteurs d'ecran savent quelles cellules sont des en-tetes, et on peut styliser les deux parties separement (par exemple `table-striped` de Bootstrap ne raye que le `tbody`).
 
 **Partie 2 : quelle différence entre `id` et `name` ? Laquelle servira à PHP ?**
 
