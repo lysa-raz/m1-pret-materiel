@@ -37,7 +37,7 @@ Une ligne par étape, remplie pendant le travail.
 | 11:20 | 3 | Bootstrap 5.3 ajoute (CDN) sur `index.html`, `liste.html` et `formulaire.html` : navbar `navbar-expand-lg` avec marque + 2 liens + bouton de repli, lien courant en `active` + `aria-current`, contenu dans `container my-4`, tableau `table-striped table-hover`, etats en `badge`, boutons « Voir » en `btn-sm btn-outline-primary`, champs en `form-control`/`form-select`, dates en `row` + `col-md-6`, bouton `btn-primary`, footer `border-top text-center text-body-secondary`. `index.html` rempli (page d'accueil simple) | Pastille « Prete » en `bg-warning` illisible (texte blanc sur jaune), et pas de classe orange dans Bootstrap | `text-bg-warning` (voir echange IA n° 1). Aucune regle ecrite dans `style.css`, Bootstrap a suffi |
 | 11:53 | 4 | Test en mode appareil (F12, Ctrl+Shift+M) a 360, 768 et 1280 px, 6 captures dans `captures/` (`liste` et `formulaire` x 3 largeurs), tableau entoure d'un `div.table-responsive`, puis `table-sm` + `small` sur la `table` | A 360 px le tableau depassait de l'ecran : la colonne « Action » etait coupee et toute la page defilait sur le cote. Avec `table-responsive` seul, la page ne debordait plus mais il fallait faire defiler le tableau pour voir « Action » | `table-responsive` (doc *Tables*, section « Responsive tables ») pour que seul le tableau defile, puis `table-sm` (cellules moins espacees) et `small` (texte plus petit, voir echange IA n° 2) : les 4 colonnes rentrent en entier a 360 px |
 | 16:30 | 5 | `detail.html` construite a partir de la maquette : meme navigation et pied de page que les autres pages, lien « Retour a la liste », `card` avec reference + designation + pastille `text-bg-success`, salle et annee d'achat, bouton « Emprunter » (`btn-primary`) vers `formulaire.html`, titre « Historique des prets » et liste `ul` des 2 prets. Le lien « Voir » de la liste mene deja a cette page | Composant `card` (doc *Card*) avec `card-body`, `card-title` et `card-text` : ce qui ressemble le plus au cadre de la maquette |
-| | 6 | | | |
+| 16:55 | 6 | Defi A : bouton « Theme sombre » ajoute dans la navbar des 4 pages, script `js/theme.js` (12 lignes) qui bascule `data-bs-theme` entre `dark` et `light` sur la balise `<html>`, teste sur les 4 pages | Je ne savais pas sur quel element mettre `data-bs-theme` ni comment lire l'etat actuel en JS | `document.documentElement` (la balise `<html>`) avec `getAttribute` / `setAttribute` (voir echange IA n° 3), un seul fichier JS partage par les 4 pages |
 
 ### Questions posées par le TP
 
@@ -79,6 +79,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : page *Typography* de la doc 5.3 (classe `.small`), puis test en mode appareil a 360, 768 et 1280 px : plus aucune colonne coupee.
 - **Apprentissage** : une classe de texte comme `small` ne sert pas qu'a un paragraphe : posee sur la `table`, elle s'applique a toutes les cellules.
 
+### Échange n° 3
+
+- **Partie / niveau** : partie 6, niveau 3 (defi A)
+- **Essai seul avant le prompt** : ~10 min. J'ai lu la page *Color modes* de la doc : en ajoutant a la main `data-bs-theme="dark"` sur `<html>` toute la page passait en sombre. Mais pour le bouton, j'avais mis l'attribut sur le `body` avec `document.body.dataset` et je ne savais pas comment tester l'etat actuel pour revenir en clair.
+- **Prompt envoyé** : « ecris un brouillon de script JS (une dizaine de lignes) pour un bouton qui bascule data-bs-theme entre dark et light sur la balise html, et change le texte du bouton. Pas de librairie. Explique moi chaque ligne et le role des elements »
+- **Réponse retenue** : `document.documentElement` pour viser `<html>`, `getAttribute('data-bs-theme')` pour lire l'etat, `setAttribute` pour le changer, et `textContent` pour le texte du bouton, le tout dans un `addEventListener('click', ...)`.
+- **Réponse rejetée ou modifiée** : l'IA ajoutait une sauvegarde du choix dans `localStorage` et la detection du theme du systeme (`prefers-color-scheme`). Rejete : pas demande par le defi et ca doublait la taille du script, je prefere garder seulement ce que j'ai vraiment compris.
+- **Vérification effectuée** : page *Color modes* de la doc 5.3, puis clic sur le bouton sur les 4 pages : tableau, pastilles, carte, formulaire et navbar passent bien en sombre puis reviennent en clair.
+- **Apprentissage** : avec Bootstrap 5.3 le theme sombre est deja pret, il suffit de passer l'attribut `data-bs-theme` de `<html>` de `light` a `dark` et toutes les couleurs des composants (fond, texte, tableau, cartes, champs) suivent.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -94,10 +104,10 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ## 5. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-01/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : A, theme sombre
+- **Démarche suivie** : lecture de la page *Color modes* de la doc, test a la main de `data-bs-theme="dark"` sur `<html>`, puis bouton dans la navbar et script `js/theme.js` (brouillon IA simplifie, voir echange n° 3) inclus sur les 4 pages apres le script Bootstrap.
+- **Résultat** (captures dans `journal/seance-01/captures/`) : la page bascule entre clair et sombre a chaque clic, le texte du bouton change (« Theme sombre » / « Theme clair »).
+- **Limites constatées** : le choix n'est pas garde, en changeant de page on revient en clair. Sur mobile le bouton est dans le menu replie, il faut l'ouvrir pour le voir.
 
 Pour le défi C (Tailwind), complétez la comparaison :
 
