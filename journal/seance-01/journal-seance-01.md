@@ -33,7 +33,7 @@ Une ligne par étape, remplie pendant le travail.
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 10:42 | 1 | Squelette `liste.html` complete (9 trous), 4 equipements saisis (dont un « Prete » et un « En panne »), page ouverte dans le navigateur, validateur W3C passe | Hesitation entre `<div>` et balises semantiques pour les trous de structure, et lien « Voir » vers une page encore vide | Relu le role de chaque balise (`header`, `nav`, `main`, `footer`), lien « Voir » vers `detail.html` qui sera faite en partie 5 |
-| | 2 | | | |
+| 11:05 | 2 | `formulaire.html` cree avec le meme squelette que la liste, 4 trous completes (`name="emprunteur"`, `type="email"`, `type="date"`, `type="submit"`), `select` complete avec les 4 equipements, validation native testee (champ vide, e-mail sans @), clic sur les `label` | Au debut j'avais mis `type="text"` pour la date de sortie : aucun calendrier et on pouvait taper n'importe quoi | Remplace par `type="date"` comme pour le retour prevu, le navigateur affiche un selecteur et refuse une date invalide |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -47,7 +47,7 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 2 : quelle différence entre `id` et `name` ? Laquelle servira à PHP ?**
 
-> Réponse :
+> Réponse : `id` identifie l'element dans la page, il doit etre unique : il sert au `for` du `label`, au CSS et au JavaScript. `name` est le nom de la donnee envoyee avec le formulaire (paire `name=valeur`). C'est `name` qui servira a PHP : on recuperera par exemple `$_POST['emprunteur']`. Un champ sans `name` n'est pas envoye du tout.
 
 **Partie 4 : à quelle largeur la navigation se replie-t-elle ? Quelle classe commande ce seuil ?**
 
