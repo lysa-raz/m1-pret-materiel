@@ -20,9 +20,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |---|---|---|---|---|
 | Structure d'une page HTML | ☐ | ☐ | ☒ | ☐ |
 | Formulaire HTML | ☐ | ☐ | ☒ | ☐ |
-| CSS (sélecteurs, boîte, priorité) | ☐ | ☐ | ☒ | ☐ |
-| Grille Bootstrap | ☐ | ☐ | ☒ | ☐ |
-| Tests responsive | ☐ | ☐ | ☒ | ☐ |
+| CSS (sélecteurs, boîte, priorité) | ☐ | ☒ | ☐ | ☐ |
+| Grille Bootstrap | ☐ | ☒ | ☐ | ☐ |
+| Tests responsive | ☐ | ☒ | ☐ | ☐ |
 
 ---
 
@@ -35,7 +35,7 @@ Une ligne par étape, remplie pendant le travail.
 | 10:42 | 1 | Squelette `liste.html` complete (9 trous), 4 equipements saisis (dont un « Prete » et un « En panne »), page ouverte dans le navigateur, validateur W3C passe | Hesitation entre `<div>` et balises semantiques pour les trous de structure, et lien « Voir » vers une page encore vide | Relu le role de chaque balise (`header`, `nav`, `main`, `footer`), lien « Voir » vers `detail.html` qui sera faite en partie 5 |
 | 11:05 | 2 | `formulaire.html` cree avec le meme squelette que la liste, 4 trous completes (`name="emprunteur"`, `type="email"`, `type="date"`, `type="submit"`), `select` complete avec les 4 equipements, validation native testee (champ vide, e-mail sans @), clic sur les `label` | Au debut j'avais mis `type="text"` pour la date de sortie : aucun calendrier et on pouvait taper n'importe quoi | Remplace par `type="date"` comme pour le retour prevu, le navigateur affiche un selecteur et refuse une date invalide |
 | 11:20 | 3 | Bootstrap 5.3 ajoute (CDN) sur `index.html`, `liste.html` et `formulaire.html` : navbar `navbar-expand-lg` avec marque + 2 liens + bouton de repli, lien courant en `active` + `aria-current`, contenu dans `container my-4`, tableau `table-striped table-hover`, etats en `badge`, boutons « Voir » en `btn-sm btn-outline-primary`, champs en `form-control`/`form-select`, dates en `row` + `col-md-6`, bouton `btn-primary`, footer `border-top text-center text-body-secondary`. `index.html` rempli (page d'accueil simple) | Pastille « Prete » en `bg-warning` illisible (texte blanc sur jaune), et pas de classe orange dans Bootstrap | `text-bg-warning` (voir echange IA n° 1). Aucune regle ecrite dans `style.css`, Bootstrap a suffi |
-| | 4 | | | |
+| 11:53 | 4 | Test en mode appareil (F12, Ctrl+Shift+M) a 360, 768 et 1280 px, 6 captures dans `captures/` (`liste` et `formulaire` x 3 largeurs), tableau entoure d'un `div.table-responsive`, puis `table-sm` + `small` sur la `table` | A 360 px le tableau depassait de l'ecran : la colonne « Action » etait coupee et toute la page defilait sur le cote. Avec `table-responsive` seul, la page ne debordait plus mais il fallait faire defiler le tableau pour voir « Action » | `table-responsive` (doc *Tables*, section « Responsive tables ») pour que seul le tableau defile, puis `table-sm` (cellules moins espacees) et `small` (texte plus petit, voir echange IA n° 2) : les 4 colonnes rentrent en entier a 360 px |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -51,7 +51,7 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 4 : à quelle largeur la navigation se replie-t-elle ? Quelle classe commande ce seuil ?**
 
-> Réponse :
+> Réponse : la navigation se replie a partir de 991 px (breakpoint `lg`). C'est la classe `navbar-expand-lg` sur la `nav` qui fixe ce seuil : a 768 px on a deja le bouton de repli, a 1280 px les liens sont en ligne. Avec `navbar-expand-md` le repli se ferait sous 768 px.
 
 ---
 
@@ -71,13 +71,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** :
-- **Prompt envoyé** :
-- **Réponse retenue** :
+- **Partie / niveau** : partie 4, niveau 2
+- **Essai seul avant le prompt** : ~7 min. Avec `table-responsive` la page ne debordait plus, mais il fallait faire defiler le tableau pour voir « Action ». J'ai trouve `table-sm` sur la meme page de la doc (*Tables*), ca a reduit l'espacement mais il manquait encore quelques pixels : l'en-tete « Action » restait coupe a 360 px. J'avais deja utilise `small` sur le footer, mais seulement pour un petit texte, je ne savais pas que ca pouvait servir a reduire tout un tableau.
+- **Prompt envoyé** : « mon tableau de 4 colonnes en table-sm deborde encore un peu a 360 px. Comment le faire rentrer entierement toujours avec bootstrap 5.3 sans CSS perso et sans cacher de colonne ? »
+- **Réponse retenue** : ajouter la classe utilitaire `small` sur la `table`, qui reduit la taille du texte (`font-size: .875em`) pour tout le tableau. Avec `table-sm` en plus, les 4 colonnes rentrent.
 - **Réponse rejetée ou modifiée** :
-- **Vérification effectuée** :
-- **Apprentissage** :
+- **Vérification effectuée** : page *Typography* de la doc 5.3 (classe `.small`), puis test en mode appareil a 360, 768 et 1280 px : plus aucune colonne coupee.
+- **Apprentissage** : une classe de texte comme `small` ne sert pas qu'a un paragraphe : posee sur la `table`, elle s'applique a toutes les cellules.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -87,6 +87,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 | Symptôme ou message | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
+| A 360 px la page defilait horizontalement sur `liste.html`, colonne « Action » coupee | Un tableau de 4 colonnes ne peut pas tenir sous ~400 px, et `table` seul ne gere pas le debordement | Tableau entoure de `<div class="table-responsive">`, et `table-sm` + `small` sur la `table` pour que tout rentre | Tester chaque page a 360 px des qu'on ajoute un tableau |
 | | | | |
 
 ---
