@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 22/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 2 h 30 (hors pause) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-01/journal-seance-01.md` |
-| **Dernier commit** | |
+| **Dernier commit** | Auto-évaluation finale, Bilan, Niveau perçu après la séance, Liste de contrôle avant rendu |
 
 ---
 
@@ -124,55 +124,55 @@ Pour le défi C (Tailwind), complétez la comparaison :
 
 **1. Quatre balises sémantiques de structure et leur rôle**
 
-> 
+> `header` : en-tête de la page ou d'une section (titre, navigation). `nav` : bloc des liens de navigation. `main` : contenu principal de la page, un seul par page. `footer` : pied de page (copyright, infos).
 
 **2. Pourquoi associer `label` et champ avec `for` et `id` ?**
 
-> 
+> Le `for` du `label` doit etre egal a l'`id` du champ pour les relier. Comme ca, un clic sur le texte du label place le focus dans le champ, et un lecteur d'ecran (logiciel qui lit la page a voix haute pour les malvoyants) annonce le nom du champ, par exemple « E-mail ».
 
 **3. Effet de `col-md-6` à 500 px, puis à 900 px**
 
-> 
+> Dans `col-md-6`, `md` veut dire « a partir de 768 px de large » et `6` veut dire 6 colonnes sur 12, donc la moitie. A 500 px on est en dessous de 768 px : la regle ne s'applique pas, la colonne prend toute la largeur et les champs sont l'un sous l'autre. A 900 px on est au-dessus : la colonne prend la moitie et les champs sont cote a cote.
 
 **4. Différence entre `container` et `container-fluid`**
 
-> 
+> `container` a une largeur max qui change selon la largeur de l'ecran et il est centre avec des marges. `container-fluid` prend toujours 100 % de la largeur.
 
 **5. Priorité entre `style.css` et Bootstrap pour une même propriété**
 
-> 
+> C'est `style.css` qui gagne, parce qu'il est charge apres Bootstrap dans le `<head>` : quand deux regles changent la meme chose, c'est la derniere lue (le plus bas) qui s'applique. Sauf si la regle de Bootstrap vise l'element de facon plus precise ou utilise `!important`.
 
 **6. Intérêt et coût d'un framework CSS**
 
-> 
+> Interet : grille responsive et composants deja prets, on va plus vite et le rendu est coherent. Cout : beaucoup de classes dans le HTML, des sites qui se ressemblent, et il faut apprendre trop de classes.
 
 ---
 
 ## 7. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
-- **Question à poser en début de séance 2** :
+- **Une notion maintenant claire** : la difference entre `bg-*` et `text-bg-*` pour garder un texte lisible sur une couleur de fond.
+- **Une notion encore floue** : la specificite des selecteurs CSS.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `liste.html`, ligne 15, les attributs `aria-controls` et `aria-expanded` du bouton de repli.
+- **Part du travail assistée par l'IA** (estimation en %) : 20 %
+- **Question à poser en début de séance 2** : comment PHP recupere les donnees du formulaire envoye en `post` ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Structure d'une page HTML | ☐ | ☐ | ☐ | ☐ |
-| Formulaire HTML | ☐ | ☐ | ☐ | ☐ |
-| CSS (sélecteurs, boîte, priorité) | ☐ | ☐ | ☐ | ☐ |
-| Grille Bootstrap | ☐ | ☐ | ☐ | ☐ |
-| Tests responsive | ☐ | ☐ | ☐ | ☐ |
+| Structure d'une page HTML | ☐ | ☐ | ☐ | ☒ |
+| Formulaire HTML | ☐ | ☐ | ☐ | ☒ |
+| CSS (sélecteurs, boîte, priorité) | ☐ | ☐ | ☒ | ☐ |
+| Grille Bootstrap | ☐ | ☐ | ☒ | ☐ |
+| Tests responsive | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 8. Liste de contrôle avant rendu
 
-- [ ] Pages validées sans erreur
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-01/` du dépôt public
-- [ ] Captures à 360, 768 et 1280 px dans `journal/seance-01/captures/`
-- [ ] Sources placées dans `seance-01/`, commits poussés
-- [ ] Tag `seance-01` créé et poussé
+- [x] Pages validées sans erreur
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-01/` du dépôt public
+- [x] Captures à 360, 768 et 1280 px dans `journal/seance-01/captures/`
+- [x] Sources placées dans `seance-01/`, commits poussés
+- [x] Tag `seance-01` créé et poussé
