@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw $ex;
         }
 
-        header('Location: liste.php');
+        header('Location: detail.php?id=' . $valeurs['equipement']);
         exit;
     }
 }
