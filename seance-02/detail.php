@@ -52,6 +52,11 @@ require __DIR__ . '/inc/header.php';
             <?= e($pret['emprunteur']) ?> · <?= date('d/m', strtotime($pret['date_sortie'])) ?> → <?= date('d/m', strtotime($pret['date_retour_prevue'])) ?>
             <?php if ($pret['date_retour_effective'] !== null): ?>
               · rendu le <?= date('d/m', strtotime($pret['date_retour_effective'])) ?>
+            <?php else: ?>
+              <form action="retour.php" method="post" class="d-inline">
+                <input type="hidden" name="pret_id" value="<?= (int) $pret['id'] ?>">
+                <button type="submit" class="btn btn-sm btn-outline-success">Enregistrer le retour</button>
+              </form>
             <?php endif; ?>
           </li>
         <?php endforeach; ?>

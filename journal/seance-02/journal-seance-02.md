@@ -37,7 +37,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 23:20 | 4 | `detail.php?id=` : equipement et historique lus par requetes preparees (plus recent en premier, "rendu le" si retour effectif), 404 + message si id invalide ou inexistant, "Emprunter" seulement si disponible vers `formulaire.php?equipement=`. Redirection du formulaire vers `detail.php?id=` | Constat : la ligne salle / annee d'achat de la seance 1 n'existe pas en base | Ligne retiree, seules les colonnes de `equipements` sont affichees. `FILTER_VALIDATE_INT` pour rejeter `?id=abc` |
 | 23:38 | 5 | ~35 lignes identiques comptees par page (en-tete + navigation + pied), `inc/header.php` (jusqu'a `<main>`) et `inc/footer.php` (de `</main>` a la fin) crees, chaque page definit `$titre` et `$page` puis fait `require` des deux fichiers. Rendu HTML compare avant / apres : identique | Constat : `header.php` utilise `e()`, donc `index.php` doit aussi charger `inc/db.php`. Les titres de la seance 1 avaient des suffixes differents | `require __DIR__ . '/inc/db.php'` ajoute dans `index.php`. Suffixe unique "Prêt de matériel" dans `header.php` |
 | 23:56 | 6 | Recherche GET `?q=` ajoutee a `liste.php`, d'abord par concatenation (injection `' OR '1'='1` reussie), puis requete preparee. XSS : `e()` retire dans `detail.php`, pret enregistre avec `<script>`, `e()` remis | Constat : avec la requete preparee, `LIKE '%?%'` ne marche pas, le `?` doit remplacer toute la valeur | `%` ajoutes cote PHP : `execute(['%' . $q . '%'])` (voir echange IA n° 2) |
-| | 7 | | | |
+| 00:17 | 7 | Defi A : bouton "Enregistrer le retour" (formulaire POST, `pret_id` cache) sur les prets en cours dans `detail.php`, `retour.php` : POST seulement (405 sinon), pret en cours verifie, date de retour + etat "Disponible" en transaction, redirection vers la page de l'equipement | Constat : un simple lien `retour.php?id=` aurait suffi a modifier la base, mais une requete GET ne doit rien modifier | Petit formulaire POST par pret, et 405 pour toute autre methode (voir echange IA n° 3) |
 
 ### Questions posées par le TP
 
@@ -120,6 +120,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : doc PHP `PDOStatement::execute`, puis tests `port` (PC-014) et `' OR '1'='1` (Aucun équipement).
 - **Apprentissage** : un `?` remplace toute une valeur, jamais un morceau de chaine : les `%` de `LIKE` font partie de la valeur passee a `execute()`.
 
+### Échange n° 3
+
+- **Partie / niveau** : partie 7, niveau 3 (defi A)
+- **Essai seul avant le prompt** : ~5 min. Premiere idee : un lien `<a href="retour.php?id=3">` dans l'historique, simple et ca marchait.
+- **Prompt envoyé** : « PHP : bouton pour enregistrer le retour d'un pret dans une liste. Le TP dit que retour.php n'accepte que POST. Pourquoi pas un lien en GET, et comment refuser le GET proprement ? »
+- **Réponse retenue** : GET sert a lire, il peut etre rejoue sans le vouloir (lien partage, prechargement, historique). Une action qui modifie la base passe par un `<form method="post">` avec l'id en champ cache. Refus : `http_response_code(405)` + en-tete `Allow: POST`.
+- **Réponse rejetée ou modifiée** : l'IA faisait une redirection vers la liste si ce n'est pas un POST. Remplace par le code 405 : la requete est refusee, pas redirigee en silence.
+- **Vérification effectuée** : `retour.php` ouvert dans le navigateur (405, "Methode non autorisee."), onglet Reseau des outils de dev pour voir le code et l'en-tete `Allow`, puis test du bouton.
+- **Apprentissage** : un lien (GET) ne doit jamais modifier la base : `retour.php` verifie `$_SERVER['REQUEST_METHOD'] !== 'POST'` et repond 405, et le bouton est un petit `form method="post"`.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -136,10 +146,10 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-02/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : A, retour de pret
+- **Démarche suivie** : meme logique que le formulaire de pret mais en sens inverse. Dans `detail.php`, un formulaire POST avec `pret_id` cache pour chaque pret sans date de retour effective. `retour.php` refuse tout sauf POST, verifie que le pret existe et n'est pas deja rendu (`date_retour_effective IS NULL`), puis fait les 2 `UPDATE` en transaction et redirige vers `detail.php?id=`.
+- **Résultat** (captures dans `journal/seance-02/captures/`) : sur l'ordinateur portable, le pret de Hery passe a "rendu le ...", la pastille repasse a "Disponible", le bouton "Emprunter" revient et l'equipement est de nouveau propose dans le formulaire. `retour.php` ouvert dans le navigateur : 405. Pret deja rendu ou `pret_id=abc` : 404.
+- **Limites constatées** : pas de confirmation avant l'enregistrement du retour. La date de retour est forcement celle du jour. Les messages d'erreur de `retour.php` sont du texte brut, sans la mise en page du site.
 
 ---
 
