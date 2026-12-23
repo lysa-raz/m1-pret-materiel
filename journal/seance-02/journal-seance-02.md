@@ -36,7 +36,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 22:00 | 3 | `formulaire.php` : meme page en GET (affichage) et POST (traitement), liste des equipements disponibles lue en base, preselection avec `?equipement=`, validation serveur, alerte avec toutes les erreurs, saisie conservee, `INSERT` + `UPDATE` en transaction, requetes preparees, `e()` partout, redirection vers `liste.php` | Constat : les `required` du navigateur bloquent l'envoi avant que le PHP ne valide quoi que ce soit | Validation serveur testee en retirant `required` dans les outils de dev : elle reste indispensable car le navigateur se contourne |
 | 23:20 | 4 | `detail.php?id=` : equipement et historique lus par requetes preparees (plus recent en premier, "rendu le" si retour effectif), 404 + message si id invalide ou inexistant, "Emprunter" seulement si disponible vers `formulaire.php?equipement=`. Redirection du formulaire vers `detail.php?id=` | Constat : la ligne salle / annee d'achat de la seance 1 n'existe pas en base | Ligne retiree, seules les colonnes de `equipements` sont affichees. `FILTER_VALIDATE_INT` pour rejeter `?id=abc` |
 | 23:38 | 5 | ~35 lignes identiques comptees par page (en-tete + navigation + pied), `inc/header.php` (jusqu'a `<main>`) et `inc/footer.php` (de `</main>` a la fin) crees, chaque page definit `$titre` et `$page` puis fait `require` des deux fichiers. Rendu HTML compare avant / apres : identique | Constat : `header.php` utilise `e()`, donc `index.php` doit aussi charger `inc/db.php`. Les titres de la seance 1 avaient des suffixes differents | `require __DIR__ . '/inc/db.php'` ajoute dans `index.php`. Suffixe unique "Prêt de matériel" dans `header.php` |
-| | 6 | | | |
+| 23:56 | 6 | Recherche GET `?q=` ajoutee a `liste.php`, d'abord par concatenation (injection `' OR '1'='1` reussie), puis requete preparee. XSS : `e()` retire dans `detail.php`, pret enregistre avec `<script>`, `e()` remis | Constat : avec la requete preparee, `LIKE '%?%'` ne marche pas, le `?` doit remplacer toute la valeur | `%` ajoutes cote PHP : `execute(['%' . $q . '%'])` (voir echange IA n° 2) |
 | | 7 | | | |
 
 ### Questions posées par le TP
@@ -59,7 +59,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
-> Réponse :
+> Réponse : non. La requete preparee protege la base (injection SQL) mais enregistre `<script>` tel quel : l'experience B le montre. L'echappement protege l'affichage (XSS). Pas interchangeables : requete preparee a l'entree dans la base, `e()` a la sortie dans le HTML, il faut les deux.
 
 ---
 
@@ -83,16 +83,16 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 - **Requête avec concaténation** (copiez la ligne de code) : `$sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";`
 - **Recherche normale** (valeur saisie et résultat) : `port` : seule la ligne PC-014 (Ordinateur portable) s'affiche.
 - **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication : `SELECT * FROM equipements WHERE designation LIKE '%' OR '1'='1%' ORDER BY reference`. Les 4 equipements s'affichent alors qu'aucun ne contient ce texte. Le `'` saisi ferme la chaine SQL : la suite (`OR ...`) n'est plus du texte cherche mais du SQL execute. Avec un `'` seul, la requete est cassee et la page plante (voir section 6).
-- **Correction appliquée** (copiez la ligne de code) :
-- **Résultat après correction** :
+- **Correction appliquée** (copiez la ligne de code) : `$stmt = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE ? ORDER BY reference');` puis `$stmt->execute(['%' . $q . '%']);`
+- **Résultat après correction** : `port` donne toujours PC-014. `' OR '1'='1` affiche "Aucun équipement" : le texte est cherche tel quel dans les designations, ce n'est plus du SQL. `'` seul ne plante plus.
 
 ### Expérience B : faille XSS
 
-- **Ligne de code sans échappement** :
-- **Valeur enregistrée** :
-- **Comportement observé dans la page** :
-- **Explication** :
-- **Correction appliquée et résultat** :
+- **Ligne de code sans échappement** : `<?= $pret['emprunteur'] ?>` dans `detail.php` (au lieu de `<?= e($pret['emprunteur']) ?>`)
+- **Valeur enregistrée** : `<script>alert('XSS')</script>` comme nom d'emprunteur, sur le Raspberry Pi 4
+- **Comportement observé dans la page** : en ouvrant `detail.php?id=3`, une fenetre "XSS" s'affiche, et le nom n'apparait pas dans l'historique.
+- **Explication** : le nom est envoye tel quel dans le HTML, donc le navigateur lit `<script>` comme une vraie balise et execute le code. N'importe quel visiteur de la page l'execute : un vrai script pourrait voler des cookies ou modifier la page.
+- **Correction appliquée et résultat** : `e()` remis. Le HTML contient `&lt;script&gt;...`, le navigateur affiche le texte `<script>alert('XSS')</script>` dans l'historique sans l'executer.
 
 ---
 
@@ -112,13 +112,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** :
-- **Prompt envoyé** :
-- **Réponse retenue** :
-- **Réponse rejetée ou modifiée** :
-- **Vérification effectuée** :
-- **Apprentissage** :
+- **Partie / niveau** : partie 6, niveau 2
+- **Essai seul avant le prompt** : ~5 min. Correction ecrite avec `LIKE '%?%'` et `execute([$q])` : la recherche `port` ne renvoyait plus rien.
+- **Prompt envoyé** : « PDO : requete preparee avec LIKE pour chercher un mot dans une colonne. LIKE '%?%' ne renvoie rien, comment placer les % ? »
+- **Réponse retenue** : entre apostrophes, `?` est un simple caractere et plus un marqueur. Mettre `LIKE ?` dans le SQL et ajouter les `%` a la valeur : `execute(['%' . $q . '%'])`.
+- **Réponse rejetée ou modifiée** : l'IA proposait aussi `LIKE '%' || ? || '%'` en SQL. Pas retenu : ca marche, mais la version PHP est plus simple a relire.
+- **Vérification effectuée** : doc PHP `PDOStatement::execute`, puis tests `port` (PC-014) et `' OR '1'='1` (Aucun équipement).
+- **Apprentissage** : un `?` remplace toute une valeur, jamais un morceau de chaine : les `%` de `LIKE` font partie de la valeur passee a `execute()`.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
