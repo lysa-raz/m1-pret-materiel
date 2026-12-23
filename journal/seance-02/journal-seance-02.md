@@ -31,7 +31,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 11:05 | 1 | Trous de `schema.sql`, `inc/db.php` et `init.php` completes, `php init.php` lance 2 fois (4 equipements), `data/pret.sqlite` absent de `git status` | Au 2e lancement, la base est recreee : les prets ajoutes seraient perdus | `init.php` = remise a zero, a ne relancer que volontairement. `DROP` de `prets` avant `equipements` (cle etrangere) |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -43,7 +43,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 1 : quelle différence de comportement entre `php init.php` lancé une première fois et une seconde fois ? Quel rôle joue `PDO::ERRMODE_EXCEPTION` ? Pourquoi le fichier `.sqlite` n'est-il pas versionné ?**
 
-> Réponse :
+> Réponse : la 1re fois, `init.php` cree le dossier `data/` et le fichier `pret.sqlite`, puis les tables et les donnees. La 2e fois, le resultat est le meme ("4 equipements", et toujours 3 prets) : grace aux `DROP TABLE IF EXISTS` au debut de `schema.sql`, les tables sont supprimees puis recreees, donc la base repart de zero et les donnees ne sont pas doublees. Sans les `DROP`, le 2e lancement planterait ("table already exists"). `PDO::ERRMODE_EXCEPTION` fait lancer une exception a PDO des qu'une requete SQL echoue : le script s'arrete avec le message d'erreur au lieu de continuer en silence avec un resultat faux. Le fichier `.sqlite` n'est pas versionne car c'est une donnee generee, pas du code : on le recree avec `php init.php` a partir de `schema.sql`, il change a chaque ajout de pret (conflits git) et il pourrait contenir des donnees personnelles (noms, e-mails).
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
