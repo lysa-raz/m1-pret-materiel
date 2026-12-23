@@ -1,3 +1,15 @@
+<?php
+require __DIR__ . '/inc/db.php';
+
+$pdo = connecter();
+$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+
+$pastilles = [
+    'Disponible' => 'text-bg-success',
+    'Prêté'      => 'text-bg-warning',
+    'En panne'   => 'text-bg-danger',
+];
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -36,26 +48,19 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>VP-001</td><td>Vidéoprojecteur</td>
-            <td><span class="badge text-bg-success">Disponible</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.php">Voir</a></td>
-          </tr>
-          <tr>
-            <td>PC-002</td><td>Ordinateur portable</td>
-            <td><span class="badge text-bg-warning">Prete</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.php">Voir</a></td>
-          </tr>
-          <tr>
-            <td>EN-003</td><td>Enceinte Bluetooth</td>
-            <td><span class="badge text-bg-danger">En panne</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.php">Voir</a></td>
-          </tr>
-          <tr>
-            <td>RL-004</td><td>Rallonge electrique</td>
-            <td><span class="badge text-bg-success">Disponible</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.php">Voir</a></td>
-          </tr>
+          <?php if (empty($equipements)): ?>
+            <tr>
+              <td colspan="4" class="text-center text-body-secondary">Aucun équipement</td>
+            </tr>
+          <?php endif; ?>
+          <?php foreach ($equipements as $eq): ?>
+            <tr>
+              <td><?= e($eq['reference']) ?></td>
+              <td><?= e($eq['designation']) ?></td>
+              <td><span class="badge <?= $pastilles[$eq['etat']] ?>"><?= e($eq['etat']) ?></span></td>
+              <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
+            </tr>
+          <?php endforeach; ?>
         </tbody>
       </table>
     </div>
