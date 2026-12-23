@@ -32,7 +32,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 11:05 | 1 | Trous de `schema.sql`, `inc/db.php` et `init.php` completes, `php init.php` lance 2 fois (4 equipements), `data/pret.sqlite` absent de `git status` | Au 2e lancement, la base est recreee : les prets ajoutes seraient perdus | `init.php` = remise a zero, a ne relancer que volontairement. `DROP` de `prets` avant `equipements` (cle etrangere) |
-| | 2 | | | |
+| 11:35 | 2 | `liste.php` : tableau statique remplace par `query(...)->fetchAll()` + `foreach`, valeurs passees par `e()`, pastille selon l'etat (tableau `$pastilles` etat => classe), ligne "Aucun équipement" si liste vide, lien `detail.php?id=` | Constat : l'etat lu en base doit correspondre exactement aux cles du tableau (`Prêté` avec accents) | Cles reprises telles quelles du `CHECK` de `schema.sql`. Cas vide teste sur une base videe |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -47,7 +47,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
-> Réponse :
+> Réponse : aucune difference de resultat, `<?= ... ?>` est le raccourci de `<?php echo ... ?>`. `(int)` force l'id en entier : on est sur qu'il ne contient que des chiffres, pas besoin de `e()` dans l'URL.
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
