@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 22/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 3 h (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
-| **Dernier commit** | |
+| **Dernier commit** | SEANCE 02 Fin de seance : auto-evaluation, bilan, liste de controle |
 | **Système et version de PHP** | Windows 11 Home, PHP 8.2.12 (XAMPP, `pdo_sqlite` active) |
 
 ---
@@ -157,59 +157,59 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 **1. Différence entre GET et POST, avec un usage de chacun dans l'application**
 
-> 
+> GET sert a lire, les donnees sont dans l'URL : `liste.php?q=port`, `detail.php?id=1`. POST sert a modifier, les donnees sont dans le corps de la requete : envoi de `formulaire.php`, bouton de `retour.php`.
 
 **2. Pourquoi une requête préparée plutôt qu'une concaténation ?**
 
-> 
+> Avec une requete preparee, la valeur est envoyee a part du SQL et n'est jamais lue comme du SQL. Avec une concatenation, une apostrophe saisie peut changer la requete (`' OR '1'='1`) ou la casser.
 
 **3. Rôle de `htmlspecialchars`, et faille évitée**
 
-> 
+> `htmlspecialchars` transforme `< > " ' &` en entites HTML (`&lt;` ...) : le navigateur affiche le texte au lieu de l'interpreter. Il evite la faille XSS.
 
 **4. Pourquoi rediriger après un POST réussi ?**
 
-> 
+> Pour que F5 recharge la page de destination en GET au lieu de renvoyer le formulaire : pas de pret enregistre deux fois.
 
 **5. Différence entre `include` et `require`**
 
-> 
+> Si le fichier manque, `include` donne un avertissement et la page continue, `require` donne une erreur fatale et tout s'arrete.
 
 **6. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
 
-> 
+> Le SQL est au milieu du HTML dans chaque page. Le tableau `$pastilles` est copie a l'identique dans `liste.php` et `detail.php`.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : requete preparee et echappement ne protegent pas la meme chose : l'une protege la base, l'autre l'affichage.
+- **Une notion encore floue** : les exceptions PDO, quand faire `try` / `catch` et quand laisser l'erreur remonter.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `formulaire.php`, ligne 27, `filter_var(..., FILTER_VALIDATE_EMAIL)` : les regles exactes qu'il verifie.
+- **Part du travail assistée par l'IA** (estimation en %) : 20 %
 - **Trois répétitions ou défauts repérés dans mon code actuel** (pour la séance 3) :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 3** :
+  1. SQL au milieu du HTML dans `liste.php`, `detail.php` et `formulaire.php`.
+  2. Tableau `$pastilles` duplique dans `liste.php` et `detail.php`.
+  3. Bloc de transaction (`beginTransaction` / `try` / `rollBack`) repete dans `formulaire.php` et `retour.php`.
+- **Question à poser en début de séance 3** : comment separer le SQL du HTML sans perdre la simplicite d'une page = un fichier ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
-| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
-| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
-| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
-| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☒ | ☐ |
+| Connexion et requêtes avec PDO | ☐ | ☐ | ☒ | ☐ |
+| Requêtes préparées | ☐ | ☐ | ☒ | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | ☒ | ☐ |
+| Échappement et failles XSS | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base sans erreur
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-02/` du dépôt public
+- [x] `php init.php` recrée la base sans erreur
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-02/` du dépôt public
 - [ ] Captures dans `journal/seance-02/captures/`
-- [ ] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
+- [x] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
 - [ ] Tag `seance-02` créé et poussé
