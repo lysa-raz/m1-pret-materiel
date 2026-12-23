@@ -33,7 +33,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |---|---|---|---|---|
 | 11:05 | 1 | Trous de `schema.sql`, `inc/db.php` et `init.php` completes, `php init.php` lance 2 fois (4 equipements), `data/pret.sqlite` absent de `git status` | Au 2e lancement, la base est recreee : les prets ajoutes seraient perdus | `init.php` = remise a zero, a ne relancer que volontairement. `DROP` de `prets` avant `equipements` (cle etrangere) |
 | 11:35 | 2 | `liste.php` : tableau statique remplace par `query(...)->fetchAll()` + `foreach`, valeurs passees par `e()`, pastille selon l'etat (tableau `$pastilles` etat => classe), ligne "Aucun équipement" si liste vide, lien `detail.php?id=` | Constat : l'etat lu en base doit correspondre exactement aux cles du tableau (`Prêté` avec accents) | Cles reprises telles quelles du `CHECK` de `schema.sql`. Cas vide teste sur une base videe |
-| | 3 | | | |
+| 22:00 | 3 | `formulaire.php` : meme page en GET (affichage) et POST (traitement), liste des equipements disponibles lue en base, preselection avec `?equipement=`, validation serveur, alerte avec toutes les erreurs, saisie conservee, `INSERT` + `UPDATE` en transaction, requetes preparees, `e()` partout, redirection vers `liste.php` | Constat : les `required` du navigateur bloquent l'envoi avant que le PHP ne valide quoi que ce soit | Validation serveur testee en retirant `required` dans les outils de dev : elle reste indispensable car le navigateur se contourne |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -51,7 +51,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
-> Réponse :
+> Réponse : F5 recharge `liste.php` en GET, rien n'est renvoye. Sans redirection, le navigateur proposerait de renvoyer le formulaire : 2e POST, donc risque de pret en double (ici refuse car l'equipement est deja "Prêté").
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
@@ -67,12 +67,12 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Test | Résultat observé | Conforme au cahier des charges ? |
 |---|---|---|
-| Formulaire vide | | |
-| E-mail invalide | | |
-| Retour antérieur à la sortie | | |
-| Prêt valide : prêt enregistré, état de l'équipement modifié | | |
-| Actualisation (F5) après enregistrement | | |
-| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | | |
+| Formulaire vide | Bloque par `required`. Sans `required` : alerte avec 3 erreurs (nom, e-mail, dates), aucun pret enregistre | Oui |
+| E-mail invalide | `koto@` : alerte "L'adresse e-mail n'est pas valide.", les autres champs gardent leur valeur | Oui |
+| Retour antérieur à la sortie | Sortie 28/12, retour 23/12 : alerte "La date de retour prevue ne peut pas etre avant la date de sortie." | Oui |
+| Prêt valide : prêt enregistré, état de l'équipement modifié | Raspberry Pi 4 : redirection vers `liste.php`, pastille passee a "Prêté", nouveau pret dans la table `prets`, l'equipement n'est plus dans la liste deroulante | Oui |
+| Actualisation (F5) après enregistrement | La liste se recharge, aucun pret en double | Oui |
+| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | `value` change en `2` (ordinateur portable, deja prete) : alerte "L'equipement choisi n'est pas disponible.", rien enregistre | Oui |
 
 ---
 
@@ -102,13 +102,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** (durée, résultat) :
-- **Prompt envoyé** :
-- **Réponse retenue** (résumé) :
-- **Réponse rejetée ou modifiée**, avec la raison :
-- **Vérification effectuée** (documentation PHP, test dans le navigateur, relecture du code) :
-- **Apprentissage** (une phrase, avec vos mots) :
+- **Partie / niveau** : partie 3, niveau 2
+- **Essai seul avant le prompt** (durée, résultat) : ~10 min. `INSERT` puis `UPDATE` l'un apres l'autre : ca marchait, mais si l'`UPDATE` echoue, le pret reste enregistre et l'equipement reste "Disponible".
+- **Prompt envoyé** : « un INSERT dans prets puis un UPDATE de l'etat de l'equipement. Comment faire les deux en une seule transaction, et que faire si la 2eme requete echoue ? »
+- **Réponse retenue** (résumé) : `beginTransaction()`, les deux `execute()`, puis `commit()`, le tout dans un `try`. Dans le `catch` : `rollBack()`.
+- **Réponse rejetée ou modifiée**, avec la raison : l'IA faisait `echo $e->getMessage()` dans le `catch` et la page continuait. Remplace par `throw $ex` apres le `rollBack()` pour ne pas continuer comme si tout allait bien, et `$e` renomme en `$ex` pour ne pas confondre avec la fonction `e()`.
+- **Vérification effectuée** (documentation PHP, test dans le navigateur, relecture du code) : doc PHP `PDO::beginTransaction`. Test avec une faute volontaire dans l'`UPDATE` (`etatt`) : erreur "no such column" et toujours 3 prets dans la table, l'`INSERT` a bien ete annule.
+- **Apprentissage** (une phrase, avec vos mots) : une transaction fait "tout ou rien" : entre `beginTransaction()` et `commit()`, l'`INSERT` dans `prets` et l'`UPDATE` de `equipements` sont en attente : rien n'est vraiment ecrit dans la base avant le `commit()`. Si l'une echoue, `rollBack()` annule aussi l'autre, donc on n'a jamais un pret enregistre avec un equipement encore "Disponible".
 
 ### Échange n° 2
 
