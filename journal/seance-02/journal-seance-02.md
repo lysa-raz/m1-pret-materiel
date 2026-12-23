@@ -80,9 +80,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 ### Expérience A : injection SQL
 
-- **Requête avec concaténation** (copiez la ligne de code) :
-- **Recherche normale** (valeur saisie et résultat) :
-- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :
+- **Requête avec concaténation** (copiez la ligne de code) : `$sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";`
+- **Recherche normale** (valeur saisie et résultat) : `port` : seule la ligne PC-014 (Ordinateur portable) s'affiche.
+- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication : `SELECT * FROM equipements WHERE designation LIKE '%' OR '1'='1%' ORDER BY reference`. Les 4 equipements s'affichent alors qu'aucun ne contient ce texte. Le `'` saisi ferme la chaine SQL : la suite (`OR ...`) n'est plus du texte cherche mais du SQL execute. Avec un `'` seul, la requete est cassee et la page plante (voir section 6).
 - **Correction appliquée** (copiez la ligne de code) :
 - **Résultat après correction** :
 
@@ -130,7 +130,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| `Fatal error: Uncaught PDOException: SQLSTATE[HY000]: General error: 1 unrecognized token: "' ORDER BY reference" in ...\seance-02\liste.php:7` | Recherche `'` avec la requete concatenee : l'apostrophe ouvre une chaine SQL jamais fermee | Requete preparee (experience A) | Ne jamais concatener une valeur saisie dans du SQL |
 
 ---
 

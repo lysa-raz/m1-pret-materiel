@@ -2,7 +2,9 @@
 require __DIR__ . '/inc/db.php';
 
 $pdo = connecter();
-$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+$q = $_GET['q'] ?? '';
+$sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";
+$equipements = $pdo->query($sql)->fetchAll();
 
 $pastilles = [
     'Disponible' => 'text-bg-success',
@@ -15,6 +17,12 @@ $page = 'liste';
 require __DIR__ . '/inc/header.php';
 ?>
     <h1 class="h2 mb-4">Équipements</h1>
+    <form action="liste.php" method="get" class="mb-3">
+      <div class="input-group">
+        <input type="search" name="q" class="form-control" placeholder="Rechercher une designation" aria-label="Rechercher une designation" value="<?= e($q) ?>">
+        <button type="submit" class="btn btn-outline-primary">Rechercher</button>
+      </div>
+    </form>
     <div class="table-responsive">
       <table class="table table-sm table-striped table-hover align-middle small">
         <thead>
