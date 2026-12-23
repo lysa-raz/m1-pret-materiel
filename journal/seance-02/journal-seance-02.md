@@ -35,7 +35,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 11:35 | 2 | `liste.php` : tableau statique remplace par `query(...)->fetchAll()` + `foreach`, valeurs passees par `e()`, pastille selon l'etat (tableau `$pastilles` etat => classe), ligne "Aucun équipement" si liste vide, lien `detail.php?id=` | Constat : l'etat lu en base doit correspondre exactement aux cles du tableau (`Prêté` avec accents) | Cles reprises telles quelles du `CHECK` de `schema.sql`. Cas vide teste sur une base videe |
 | 22:00 | 3 | `formulaire.php` : meme page en GET (affichage) et POST (traitement), liste des equipements disponibles lue en base, preselection avec `?equipement=`, validation serveur, alerte avec toutes les erreurs, saisie conservee, `INSERT` + `UPDATE` en transaction, requetes preparees, `e()` partout, redirection vers `liste.php` | Constat : les `required` du navigateur bloquent l'envoi avant que le PHP ne valide quoi que ce soit | Validation serveur testee en retirant `required` dans les outils de dev : elle reste indispensable car le navigateur se contourne |
 | 23:20 | 4 | `detail.php?id=` : equipement et historique lus par requetes preparees (plus recent en premier, "rendu le" si retour effectif), 404 + message si id invalide ou inexistant, "Emprunter" seulement si disponible vers `formulaire.php?equipement=`. Redirection du formulaire vers `detail.php?id=` | Constat : la ligne salle / annee d'achat de la seance 1 n'existe pas en base | Ligne retiree, seules les colonnes de `equipements` sont affichees. `FILTER_VALIDATE_INT` pour rejeter `?id=abc` |
-| | 5 | | | |
+| 23:38 | 5 | ~35 lignes identiques comptees par page (en-tete + navigation + pied), `inc/header.php` (jusqu'a `<main>`) et `inc/footer.php` (de `</main>` a la fin) crees, chaque page definit `$titre` et `$page` puis fait `require` des deux fichiers. Rendu HTML compare avant / apres : identique | Constat : `header.php` utilise `e()`, donc `index.php` doit aussi charger `inc/db.php`. Les titres de la seance 1 avaient des suffixes differents | `require __DIR__ . '/inc/db.php'` ajoute dans `index.php`. Suffixe unique "Prêt de matériel" dans `header.php` |
 | | 6 | | | |
 | | 7 | | | |
 
@@ -55,7 +55,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
-> Réponse :
+> Réponse : environ 35 lignes par page, sur 4 pages (~140 lignes). Si le fichier manque, `include` affiche un avertissement et la page continue, `require` arrete tout. Fragile : `header.php` utilise `$titre` et `$page` sans savoir d'ou elles viennent. Si une page oublie de les definir ou se trompe de nom, rien ne le signale avant l'execution (avertissement "Undefined variable" ou lien actif faux).
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
