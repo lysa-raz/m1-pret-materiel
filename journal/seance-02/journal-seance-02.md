@@ -8,7 +8,7 @@
 | **Durée réelle** | environ 3 h (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
-| **Dernier commit** | SEANCE 02 Fin de seance : auto-evaluation, bilan, liste de controle |
+| **Dernier commit** | SEANCE 02 Captures et liste de controle |
 | **Système et version de PHP** | Windows 11 Home, PHP 8.2.12 (XAMPP, `pdo_sqlite` active) |
 
 ---
@@ -148,7 +148,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 - **Défi choisi** (A, B, C ou D) : A, retour de pret
 - **Démarche suivie** : meme logique que le formulaire de pret mais en sens inverse. Dans `detail.php`, un formulaire POST avec `pret_id` cache pour chaque pret sans date de retour effective. `retour.php` refuse tout sauf POST, verifie que le pret existe et n'est pas deja rendu (`date_retour_effective IS NULL`), puis fait les 2 `UPDATE` en transaction et redirige vers `detail.php?id=`.
-- **Résultat** (captures dans `journal/seance-02/captures/`) : sur l'ordinateur portable, le pret de Hery passe a "rendu le ...", la pastille repasse a "Disponible", le bouton "Emprunter" revient et l'equipement est de nouveau propose dans le formulaire. `retour.php` ouvert dans le navigateur : 405. Pret deja rendu ou `pret_id=abc` : 404.
+- **Résultat** (captures dans `journal/seance-02/captures/`) : sur l'ordinateur portable, le pret de Hery passe a "rendu le ...", la pastille repasse a "Disponible", le bouton "Emprunter" revient et l'equipement est de nouveau propose dans le formulaire (`detail.png` avant, `retour.png` apres). `retour.php` ouvert dans le navigateur : 405. Pret deja rendu ou `pret_id=abc` : 404.
 - **Limites constatées** : pas de confirmation avant l'enregistrement du retour. La date de retour est forcement celle du jour. Les messages d'erreur de `retour.php` sont du texte brut, sans la mise en page du site.
 
 ---
@@ -210,6 +210,6 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 - [x] `php init.php` recrée la base sans erreur
 - [x] Numéro ETU renseigné en tête de journal
 - [x] Journal placé dans `journal/seance-02/` du dépôt public
-- [ ] Captures dans `journal/seance-02/captures/`
+- [x] Captures dans `journal/seance-02/captures/`
 - [x] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
-- [ ] Tag `seance-02` créé et poussé
+- [x] Tag `seance-02` créé et poussé
