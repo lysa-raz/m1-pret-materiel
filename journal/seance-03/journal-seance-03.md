@@ -40,7 +40,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 11:15 | 1 | `public/index.php` d'observation, serveur lance avec `-t public`, visites de `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` et POST `/equipements` (`curl -X POST`) : la methode change seulement avec le POST, l'URI, le chemin et la requete changent selon l'adresse, c'est toujours `index.php` qui repond. `chemin_courant()` complete (`parse_url` + `rtrim`), `src/config.php` (`RACINE`, `DB_FILE`, `NOM_APPLICATION`), `connecter()` deplacee dans `src/db.php` | Constat : `/n-importe-quoi` repond aussi, le serveur ne renvoie plus de 404 tout seul | La 404 sera geree par le routeur (partie 2). `static $pdo` dans `connecter()` : 2 appels donnent le meme objet (`spl_object_id` identique) |
 | 12:20 | 2 | Motifs `(\d+)` dans `src/routes.php`, trous de `repartir()` completes (`preg_match`, `intval`, 405, 404), `public/index.php` qui inclut `src/`, charge les routes et appelle `repartir()`, actions provisoires qui affichent leur nom et l'id, `erreur()` provisoire. Tests : `/`, `/equipements`, `/equipements/3` (3), `/equipements/abc` (404), `/prets/nouveau`, POST `/equipements` (405) | Constat : avec `erreur()` sans `exit`, le POST `/equipements` affichait les 2 messages et finissait en 404 | `exit` a la fin de `erreur()`, type de retour `never` (voir echange IA n° 1) |
 | 12:45 | 3 | `src/helpers.php` (`e()`, `classe_etat()` a la place du tableau `$pastilles`, `url()`, `vue()`, `rediriger()`, `erreur()` avec `templates/erreur.php`), `layout.php` (ancien header + footer, `$contenu`, lien actif selon `chemin_courant()`), un gabarit par page sans acces a la base, vraies actions, retour en POST `/prets/{id}/retour`, `init.php` sur `src/`, anciennes pages et `inc/` supprimes. Chaque route testee : liste, recherche, fiche, `/equipements/999` (404), formulaire avec erreurs et saisie conservee, pret enregistre puis redirection vers `/equipements/3`, retour | Constat : `css/` et `js/` a la racine de `seance-03/` ne sont plus servis, le serveur ne voit que `public/` | Dossiers deplaces dans `public/`, liens `url('/css/style.css')` et `url('/js/theme.js')` : 200 |
-| | 4 | | | |
+| 13:35 | 4 | 9 requetes du tableau testees avec `curl -i`, codes notes en section 3. `action_retour()` : pret inexistant (404) separe du pret deja rendu (409) | Constat : `POST /prets/3/retour` sur un pret deja rendu repondait 404 alors que le pret existe | Requete sans `date_retour_effective IS NULL`, puis test de la date dans le code : 409 "Ce pret est deja rendu." |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -68,15 +68,15 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `GET /` | | |
-| `GET /equipements/` | | |
-| `GET /equipements/3?q=x` | | |
-| `GET /equipements/999` | | |
-| `GET /equipements/abc` | | |
-| `POST /equipements` | | |
-| `GET /prets/3/retour` | | |
-| `POST /prets/3/retour` (prêt déjà rendu) | | |
-| `GET /index.php` | | |
+| `GET /` | 200, page d'accueil | Oui |
+| `GET /equipements/` | 200, liste des equipements : `rtrim` retire la barre finale | Oui |
+| `GET /equipements/3?q=x` | 200, fiche du Raspberry Pi 4, `?q=x` ignore (seul le chemin compte) | Oui |
+| `GET /equipements/999` | 404, page "Erreur 404" dans la mise en page avec "Equipement introuvable." | Oui |
+| `GET /equipements/abc` | 404 "Page introuvable." : `(\d+)` ne correspond pas, aucune route | Oui |
+| `POST /equipements` | 405 : chemin connu, mais seulement en GET | Oui |
+| `GET /prets/3/retour` | 405 : chemin connu, mais seulement en POST | Oui |
+| `POST /prets/3/retour` (prêt déjà rendu) | 1er essai : 302 vers `/equipements/2` (pret de Hery en cours, donc rendu). 2eme essai : 404 "Pret introuvable ou deja rendu.", corrige en 409 "Ce pret est deja rendu." | Oui apres correction : le pret existe, c'est son etat qui bloque, donc 409 plutot que 404 |
+| `GET /index.php` | 404 "Page introuvable." : le serveur execute bien `public/index.php`, mais le chemin `/index.php` n'est dans aucune route | Oui, aucune adresse en `.php` dans l'application |
 
 ---
 

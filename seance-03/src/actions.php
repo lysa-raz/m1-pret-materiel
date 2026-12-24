@@ -121,12 +121,15 @@ function action_retour(int $id): void
 {
     $pdo = connecter();
 
-    $stmt = $pdo->prepare('SELECT * FROM prets WHERE id = ? AND date_retour_effective IS NULL');
+    $stmt = $pdo->prepare('SELECT * FROM prets WHERE id = ?');
     $stmt->execute([$id]);
     $pret = $stmt->fetch();
 
     if (!$pret) {
-        erreur(404, 'Pret introuvable ou deja rendu.');
+        erreur(404, 'Pret introuvable.');
+    }
+    if ($pret['date_retour_effective'] !== null) {
+        erreur(409, 'Ce pret est deja rendu.');
     }
 
     $pdo->beginTransaction();
