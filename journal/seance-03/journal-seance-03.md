@@ -42,7 +42,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 12:45 | 3 | `src/helpers.php` (`e()`, `classe_etat()` a la place du tableau `$pastilles`, `url()`, `vue()`, `rediriger()`, `erreur()` avec `templates/erreur.php`), `layout.php` (ancien header + footer, `$contenu`, lien actif selon `chemin_courant()`), un gabarit par page sans acces a la base, vraies actions, retour en POST `/prets/{id}/retour`, `init.php` sur `src/`, anciennes pages et `inc/` supprimes. Chaque route testee : liste, recherche, fiche, `/equipements/999` (404), formulaire avec erreurs et saisie conservee, pret enregistre puis redirection vers `/equipements/3`, retour | Constat : `css/` et `js/` a la racine de `seance-03/` ne sont plus servis, le serveur ne voit que `public/` | Dossiers deplaces dans `public/`, liens `url('/css/style.css')` et `url('/js/theme.js')` : 200 |
 | 13:35 | 4 | 9 requetes du tableau testees avec `curl -i`, codes notes en section 3. `action_retour()` : pret inexistant (404) separe du pret deja rendu (409) | Constat : `POST /prets/3/retour` sur un pret deja rendu repondait 404 alors que le pret existe | Requete sans `date_retour_effective IS NULL`, puis test de la date dans le code : 409 "Ce pret est deja rendu." |
 | 13:55 | 5 | `data/pret.sqlite` deplace dans `public/` et `DB_FILE` adapte : l'application marche toujours et `/pret.sqlite` se telecharge (200). Base remise dans `data/`, `DB_FILE` retabli, puis `/src/db.php`, `/templates/layout.php` et `/data/pret.sqlite` testes : 404 | Constat : ces 404 sont la page "Not Found" du serveur php, pas la page d'erreur de l'application | Les adresses avec extension (`.php`, `.sqlite`) absentes de `public/` recoivent directement la 404 du serveur, sans passer par `index.php` |
-| | 6 | | | |
+| 14:15 | 6 | Defi C : dans `public/index.php`, une ligne (date, methode, chemin, code) ajoutee a `data/acces.log` pour chaque requete, `data/*.log` ajoute au `.gitignore`. Tests : 200, 302, 404, 405 et 409 bien journalises | Constat : avec la ligne ecrite apres `repartir()`, seules les reponses 200 apparaissaient, car `erreur()` et `rediriger()` finissent par `exit` | Ecriture placee dans `register_shutdown_function()`, executee meme apres un `exit` |
 
 ### Questions posées par le TP
 
@@ -129,10 +129,10 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-03/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : C, journal d'acces
+- **Démarche suivie** : ecriture dans `public/index.php`, car toutes les requetes y passent. 1er essai : ligne ecrite apres `repartir()`, mais les 302, 404, 405 et 409 manquaient (`exit` dans `erreur()` et `rediriger()`). La fonction est donc enregistree avec `register_shutdown_function()` avant `repartir()` : elle s'execute a la fin du script, meme apres un `exit`, et `http_response_code()` donne alors le code final. `FILE_APPEND` pour ajouter a la fin du fichier, `LOCK_EX` pour que 2 requetes n'ecrivent pas en meme temps. Fichier dans `data/`, hors de `public/` (partie 5), et ignore par git comme la base.
+- **Résultat** (captures dans `journal/seance-03/captures/`) : une ligne par requete, par exemple `2026-12-24 14:16:01 POST /equipements 405`, `2026-12-24 14:16:02 POST /prets/3/retour 409`, `2026-12-24 14:16:02 POST /prets/nouveau 302` (`acces-log.png`).
+- **Limites constatées** : les fichiers servis directement par le serveur (`/css/style.css`) et ses 404 (`/src/db.php`) ne passent pas par `index.php`, donc ne sont pas journalises. Pas d'adresse IP ni de parametres (`?q=`). Le fichier grossit sans limite.
 
 ---
 
