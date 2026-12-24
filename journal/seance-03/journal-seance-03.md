@@ -37,7 +37,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 11:15 | 1 | `public/index.php` d'observation, serveur lance avec `-t public`, visites de `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` et POST `/equipements` (`curl -X POST`) : la methode change seulement avec le POST, l'URI, le chemin et la requete changent selon l'adresse, c'est toujours `index.php` qui repond. `chemin_courant()` complete (`parse_url` + `rtrim`), `src/config.php` (`RACINE`, `DB_FILE`, `NOM_APPLICATION`), `connecter()` deplacee dans `src/db.php` | Constat : `/n-importe-quoi` repond aussi, le serveur ne renvoie plus de 404 tout seul | La 404 sera geree par le routeur (partie 2). `static $pdo` dans `connecter()` : 2 appels donnent le meme objet (`spl_object_id` identique) |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -48,7 +48,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 1 : quelle différence de comportement entre `/equipements` et `/equipements/` avant et après `rtrim` ? Pourquoi `public/` est-il passé en racine du serveur plutôt que `seance-03/` ?**
 
-> Réponse :
+> Réponse : sans `rtrim`, `/equipements` et `/equipements/` donnent deux chemins differents : une route `#^/equipements$#` ne reconnaitrait pas le 2e. Avec `rtrim`, les deux donnent `/equipements`, donc la meme page. `/` est garde tel quel, sinon il deviendrait une chaine vide. `public/` en racine : le serveur ne sert que ce qui est dans `public/`. `src/`, `templates/`, `data/` (la base) et `init.php` ne sont plus accessibles depuis le navigateur.
 
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
