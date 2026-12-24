@@ -39,7 +39,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 |---|---|---|---|---|
 | 11:15 | 1 | `public/index.php` d'observation, serveur lance avec `-t public`, visites de `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` et POST `/equipements` (`curl -X POST`) : la methode change seulement avec le POST, l'URI, le chemin et la requete changent selon l'adresse, c'est toujours `index.php` qui repond. `chemin_courant()` complete (`parse_url` + `rtrim`), `src/config.php` (`RACINE`, `DB_FILE`, `NOM_APPLICATION`), `connecter()` deplacee dans `src/db.php` | Constat : `/n-importe-quoi` repond aussi, le serveur ne renvoie plus de 404 tout seul | La 404 sera geree par le routeur (partie 2). `static $pdo` dans `connecter()` : 2 appels donnent le meme objet (`spl_object_id` identique) |
 | 12:20 | 2 | Motifs `(\d+)` dans `src/routes.php`, trous de `repartir()` completes (`preg_match`, `intval`, 405, 404), `public/index.php` qui inclut `src/`, charge les routes et appelle `repartir()`, actions provisoires qui affichent leur nom et l'id, `erreur()` provisoire. Tests : `/`, `/equipements`, `/equipements/3` (3), `/equipements/abc` (404), `/prets/nouveau`, POST `/equipements` (405) | Constat : avec `erreur()` sans `exit`, le POST `/equipements` affichait les 2 messages et finissait en 404 | `exit` a la fin de `erreur()`, type de retour `never` (voir echange IA n° 1) |
-| | 3 | | | |
+| 12:45 | 3 | `src/helpers.php` (`e()`, `classe_etat()` a la place du tableau `$pastilles`, `url()`, `vue()`, `rediriger()`, `erreur()` avec `templates/erreur.php`), `layout.php` (ancien header + footer, `$contenu`, lien actif selon `chemin_courant()`), un gabarit par page sans acces a la base, vraies actions, retour en POST `/prets/{id}/retour`, `init.php` sur `src/`, anciennes pages et `inc/` supprimes. Chaque route testee : liste, recherche, fiche, `/equipements/999` (404), formulaire avec erreurs et saisie conservee, pret enregistre puis redirection vers `/equipements/3`, retour | Constat : `css/` et `js/` a la racine de `seance-03/` ne sont plus servis, le serveur ne voit que `public/` | Dossiers deplaces dans `public/`, liens `url('/css/style.css')` et `url('/js/theme.js')` : 200 |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -56,7 +56,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
-> Réponse :
+> Réponse : un seul, `public/index.php` (le reste de `public/` est du CSS et du JS). `/liste.php` repond maintenant 404 par le routeur. Ecrit une seule fois : le `require` de `inc/db.php`, `$titre` / `$page` + `require` du header et du footer (maintenant `vue()` et `layout.php`), le tableau `$pastilles` (`classe_etat()`), `http_response_code()` + message d'erreur (`erreur()`) et `header('Location: ...')` + `exit` (`rediriger()`).
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
@@ -105,13 +105,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 3, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : ~10 min. `vue()` avec `extract()` puis `require` du gabarit et de `layout.php` : le tableau de la liste s'affichait tout en haut, avant le `<!DOCTYPE html>`, et le `<main>` restait vide.
+- **Prompt envoyé** : « dans ma fonction vue() en php le gabarit s'affiche avant le doctype au lieu d'aller dans le main du layout, comment je recupere ce que le require affiche dans une variable $contenu ? »
+- **Réponse retenue (résumé)** : `ob_start()` avant le `require` du gabarit : ce qu'il affiche est garde en memoire au lieu d'etre envoye. `$contenu = ob_get_clean()` recupere ce texte et vide le tampon, puis `layout.php` fait `<?= $contenu ?>` dans le `<main>`.
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA utilisait `ob_get_contents()` puis `ob_end_clean()`. Remplace par `ob_get_clean()` qui fait les deux en un appel, comme demande par le TP.
+- **Vérification effectuée (documentation, test, relecture du code)** : doc php `ob_get_clean` et `extract`, code source de `/equipements` (Ctrl+U) : `<!DOCTYPE html>` en premier et le tableau dans le `<main>`.
+- **Apprentissage (une phrase, avec vos mots)** : `require` affiche directement le HTML, `ob_start()` permet de le mettre de cote pour l'inserer ensuite au bon endroit du layout.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
