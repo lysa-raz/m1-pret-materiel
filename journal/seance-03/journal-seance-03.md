@@ -41,7 +41,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 12:20 | 2 | Motifs `(\d+)` dans `src/routes.php`, trous de `repartir()` completes (`preg_match`, `intval`, 405, 404), `public/index.php` qui inclut `src/`, charge les routes et appelle `repartir()`, actions provisoires qui affichent leur nom et l'id, `erreur()` provisoire. Tests : `/`, `/equipements`, `/equipements/3` (3), `/equipements/abc` (404), `/prets/nouveau`, POST `/equipements` (405) | Constat : avec `erreur()` sans `exit`, le POST `/equipements` affichait les 2 messages et finissait en 404 | `exit` a la fin de `erreur()`, type de retour `never` (voir echange IA n° 1) |
 | 12:45 | 3 | `src/helpers.php` (`e()`, `classe_etat()` a la place du tableau `$pastilles`, `url()`, `vue()`, `rediriger()`, `erreur()` avec `templates/erreur.php`), `layout.php` (ancien header + footer, `$contenu`, lien actif selon `chemin_courant()`), un gabarit par page sans acces a la base, vraies actions, retour en POST `/prets/{id}/retour`, `init.php` sur `src/`, anciennes pages et `inc/` supprimes. Chaque route testee : liste, recherche, fiche, `/equipements/999` (404), formulaire avec erreurs et saisie conservee, pret enregistre puis redirection vers `/equipements/3`, retour | Constat : `css/` et `js/` a la racine de `seance-03/` ne sont plus servis, le serveur ne voit que `public/` | Dossiers deplaces dans `public/`, liens `url('/css/style.css')` et `url('/js/theme.js')` : 200 |
 | 13:35 | 4 | 9 requetes du tableau testees avec `curl -i`, codes notes en section 3. `action_retour()` : pret inexistant (404) separe du pret deja rendu (409) | Constat : `POST /prets/3/retour` sur un pret deja rendu repondait 404 alors que le pret existe | Requete sans `date_retour_effective IS NULL`, puis test de la date dans le code : 409 "Ce pret est deja rendu." |
-| | 5 | | | |
+| 13:55 | 5 | `data/pret.sqlite` deplace dans `public/` et `DB_FILE` adapte : l'application marche toujours et `/pret.sqlite` se telecharge (200). Base remise dans `data/`, `DB_FILE` retabli, puis `/src/db.php`, `/templates/layout.php` et `/data/pret.sqlite` testes : 404 | Constat : ces 404 sont la page "Not Found" du serveur php, pas la page d'erreur de l'application | Les adresses avec extension (`.php`, `.sqlite`) absentes de `public/` recoivent directement la 404 du serveur, sans passer par `index.php` |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -60,7 +60,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
-> Réponse :
+> Réponse : tout ce qui est dans `public/` peut etre recupere par n'importe qui. Configuration, mots de passe et base de donnees vont hors de `public/`, lus seulement par le php. Dans `public/` : uniquement `index.php` et les fichiers faits pour le navigateur (CSS, JS, images).
 
 ---
 
@@ -82,10 +82,10 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 ## 4. Expérience de la partie 5 : exposer la base
 
-- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** :
-- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** :
-- **Explication du risque** :
-- **Règle d'architecture retenue** :
+- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** : `http://localhost:8000/pret.sqlite` : 200, le navigateur telecharge `pret.sqlite` (20 Ko). Le fichier commence par `SQLite format 3` et s'ouvre avec PDO : les 3 prets avec noms et e-mails (Rakoto, Rasoa, Hery).
+- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** : 404 pour les trois (page "Not Found" du serveur php). `/pret.sqlite` repasse aussi a 404.
+- **Explication du risque** : un fichier de `public/` est envoye tel quel a qui connait l'adresse, sans passer par l'application ni ses controles. Toute la base part d'un coup : donnees personnelles des emprunteurs, et plus tard des mots de passe s'il y en a.
+- **Règle d'architecture retenue** : `public/` ne contient que le point d'entree et les fichiers publics (CSS, JS). Configuration, mots de passe, base de donnees et code source restent en dehors, lus seulement par le php.
 
 ---
 
@@ -123,7 +123,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| `Fatal error: Uncaught PDOException: SQLSTATE[HY000]: General error: 26 file is not a database in Command line code:1` | Partie 5 : `pret.sqlite` telecharge avec `curl -i ... -o`, les en-tetes HTTP ont ete ecrits au debut du fichier | Telechargement refait sans `-i`, le fichier commence bien par `SQLite format 3` | `-i` seulement pour lire le code de reponse, pas pour enregistrer un fichier |
 
 ---
 
