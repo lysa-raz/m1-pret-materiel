@@ -38,7 +38,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 11:15 | 1 | `public/index.php` d'observation, serveur lance avec `-t public`, visites de `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` et POST `/equipements` (`curl -X POST`) : la methode change seulement avec le POST, l'URI, le chemin et la requete changent selon l'adresse, c'est toujours `index.php` qui repond. `chemin_courant()` complete (`parse_url` + `rtrim`), `src/config.php` (`RACINE`, `DB_FILE`, `NOM_APPLICATION`), `connecter()` deplacee dans `src/db.php` | Constat : `/n-importe-quoi` repond aussi, le serveur ne renvoie plus de 404 tout seul | La 404 sera geree par le routeur (partie 2). `static $pdo` dans `connecter()` : 2 appels donnent le meme objet (`spl_object_id` identique) |
-| | 2 | | | |
+| 12:20 | 2 | Motifs `(\d+)` dans `src/routes.php`, trous de `repartir()` completes (`preg_match`, `intval`, 405, 404), `public/index.php` qui inclut `src/`, charge les routes et appelle `repartir()`, actions provisoires qui affichent leur nom et l'id, `erreur()` provisoire. Tests : `/`, `/equipements`, `/equipements/3` (3), `/equipements/abc` (404), `/prets/nouveau`, POST `/equipements` (405) | Constat : avec `erreur()` sans `exit`, le POST `/equipements` affichait les 2 messages et finissait en 404 | `exit` a la fin de `erreur()`, type de retour `never` (voir echange IA n° 1) |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -52,7 +52,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
-> Réponse :
+> Réponse : `...` decompose le tableau en arguments separes : `$action(...[3])` revient a `action_detail(3)`, et un tableau vide donne un appel sans argument. 404 : l'adresse n'existe pas. 405 : l'adresse existe mais pas avec cette methode (GET `/prets/3/retour`), donc c'est la methode qu'il faut changer, pas l'adresse. Conversion dans le routeur : faite une seule fois pour toutes les routes, chaque action recoit directement un `int` (`int $id`) sans rien reverifier.
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
@@ -95,13 +95,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 2, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : ~5 min. `erreur()` provisoire avec `http_response_code()` + `echo` : `curl -X POST localhost:8000/equipements` affichait "Méthode non autorisée pour cette adresse.Page introuvable." avec un code 404.
+- **Prompt envoyé** : « au niveau du router, apres erreur(405, ...) dans repartir(), le message 404 s'affiche aussi et le code final est 404. Pourquoi, et comment arreter proprement ? »
+- **Réponse retenue (résumé)** : `erreur()` rend la main, donc `repartir()` continue a la ligne suivante : le 2e `http_response_code(404)` remplace le 405 car rien n'est encore envoye. Mettre `exit` a la fin de `erreur()` et la declarer `never` (PHP 8.1).
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA proposait aussi un `return` apres `erreur(405, ...)` dans le routeur. Pas retenu : chaque appel a `erreur()` (fiche inexistante en partie 3...) devrait penser au `return`, avec `exit` c'est regle une seule fois.
+- **Vérification effectuée (documentation, test, relecture du code)** : doc PHP du type `never` et de `exit`, puis POST `/equipements` et GET `/prets/3/retour` : 405 et un seul message.
+- **Apprentissage (une phrase, avec vos mots)** : une fonction d'erreur doit arreter le script, sinon la suite du code continue et peut ecraser le code HTTP, et `never` l'indique dans la signature.
 
 ### Échange n° 2
 
