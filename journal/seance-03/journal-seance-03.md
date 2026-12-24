@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 24/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 3 h 30 (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
-| **Dernier commit** | |
+| **Dernier commit** | SEANCE 03 Fin de seance : auto-evaluation, bilan, liste de controle |
 | **Système et version de PHP** | Windows 11 Home, PHP 8.3.38 (`pdo_sqlite` active) |
 
 ---
@@ -131,7 +131,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 - **Défi choisi** (A, B, C ou D) : C, journal d'acces
 - **Démarche suivie** : ecriture dans `public/index.php`, car toutes les requetes y passent. 1er essai : ligne ecrite apres `repartir()`, mais les 302, 404, 405 et 409 manquaient (`exit` dans `erreur()` et `rediriger()`). La fonction est donc enregistree avec `register_shutdown_function()` avant `repartir()` : elle s'execute a la fin du script, meme apres un `exit`, et `http_response_code()` donne alors le code final. `FILE_APPEND` pour ajouter a la fin du fichier, `LOCK_EX` pour que 2 requetes n'ecrivent pas en meme temps. Fichier dans `data/`, hors de `public/` (partie 5), et ignore par git comme la base.
-- **Résultat** (captures dans `journal/seance-03/captures/`) : une ligne par requete, par exemple `2026-12-24 14:16:01 POST /equipements 405`, `2026-12-24 14:16:02 POST /prets/3/retour 409`, `2026-12-24 14:16:02 POST /prets/nouveau 302` (`acces-log.png`).
+- **Résultat** (captures dans `journal/seance-03/captures/`) : une ligne par requete, par exemple `2026-12-24 15:17:14 POST /prets/nouveau 302`, `2026-12-24 15:17:40 POST /prets/4/retour 409`, `2026-12-24 15:18:52 POST /equipements 405` (`acces-log.png`).
 - **Limites constatées** : les fichiers servis directement par le serveur (`/css/style.css`) et ses 404 (`/src/db.php`) ne passent pas par `index.php`, donc ne sont pas journalises. Pas d'adresse IP ni de parametres (`?q=`). Le fichier grossit sans limite.
 
 ---
@@ -140,60 +140,60 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Définissez le point d'entrée unique et indiquez le problème de la séance 2 qu'il résout**
 
-> 
+> Un seul fichier php, `public/index.php`, recoit toutes les requetes et choisit l'action a executer grace a la table des routes. Il resout la repetition de la seance 2 : chaque page refaisait le `require` de `inc/db.php`, du header, du footer et ses propres controles (404, 405, redirection).
 
 **2. Pourquoi `public/` est-il le seul dossier exposé par le serveur ?**
 
-> 
+> Tout fichier du dossier racine du serveur peut etre demande par le navigateur et lui est envoye tel quel. Avec seulement `public/` expose, `src/`, `templates/` et `data/` (la base) restent inaccessibles : en partie 5, `pret.sqlite` se telechargeait quand il etait dans `public/`.
 
 **3. Que contient `$_SERVER['REQUEST_URI']` et comment isole-t-on le chemin ?**
 
-> 
+> L'adresse demandee apres le nom de domaine, parametres compris : `/equipements/3?q=cam`. `parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)` garde seulement le chemin (`/equipements/3`), puis `rtrim($chemin, '/')` retire la barre finale, sauf pour `/`.
 
 **4. Quelle différence entre une erreur 404 et une erreur 405 ?**
 
-> 
+> 404 : aucune route pour ce chemin (`/equipements/abc`). 405 : le chemin existe, mais pas pour cette methode (GET `/prets/3/retour`).
 
 **5. Quel est le rôle de `ob_start()` et `ob_get_clean()` dans la fonction `vue()` ?**
 
-> 
+> `ob_start()` garde en memoire ce que le gabarit affiche au lieu de l'envoyer. `ob_get_clean()` recupere ce texte dans `$contenu` et vide le tampon, puis `layout.php` l'affiche dans le `<main>`.
 
 **6. Deux défauts de l'organisation actuelle (fonctions globales, SQL dans les actions...)**
 
-> 
+> Les actions et les helpers sont des fonctions globales, et le nom de l'action n'est qu'une chaine dans `routes.php` (une faute de frappe ne se voit qu'a l'execution). Le SQL est ecrit directement dans les actions : `action_enregistrer()` melange validation, SQL et transaction.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : le point d'entree unique : toute adresse arrive dans `index.php`, et la table des routes choisit l'action selon la methode et le chemin.
+- **Une notion encore floue** : `register_shutdown_function()` : a quel moment exact elle s'execute par rapport a l'envoi de la page, et ce qu'elle voit si le script plante.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `src/helpers.php`, ligne 25, `extract($donnees);` : ce qui se passe si une cle du tableau a le meme nom qu'une variable deja presente (`$gabarit`, `$titre`).
+- **Part du travail assistée par l'IA** (estimation en %) : 15 %
 - **Trois limites de mon code actuel (pour la séance 4)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 4** :
+  1. Actions ecrites comme fonctions globales dans un seul `actions.php`, appelees par leur nom en chaine.
+  2. Requetes SQL au milieu de la logique dans `action_detail()`, `action_enregistrer()` et `action_retour()`.
+  3. Validation du formulaire melangee au traitement dans `action_enregistrer()`, et bloc de transaction toujours repete dans `action_enregistrer()` et `action_retour()`.
+- **Question à poser en début de séance 4** : comment regrouper le SQL et les actions par objet (equipement, pret) sans tout reecrire ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☐ | ☐ |
-| Écrire une expression régulière simple | ☐ | ☐ | ☐ | ☐ |
-| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☐ | ☐ |
-| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☐ |
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☒ | ☐ |
+| Écrire une expression régulière simple | ☐ | ☐ | ☒ | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☒ | ☐ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☒ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application
-- [ ] Aucun fichier PHP hors de `public/index.php` n'est accessible directement
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-03/` du dépôt public
-- [ ] Captures dans `journal/seance-03/captures/`
-- [ ] Sources placées dans `seance-03/`, commits poussés
-- [ ] Tag `seance-03` créé et poussé
+- [x] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application
+- [x] Aucun fichier PHP hors de `public/index.php` n'est accessible directement
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-03/` du dépôt public
+- [x] Captures dans `journal/seance-03/captures/`
+- [x] Sources placées dans `seance-03/`, commits poussés
+- [x] Tag `seance-03` créé et poussé
