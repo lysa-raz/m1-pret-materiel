@@ -39,7 +39,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 |---|---|---|---|---|
 | 19:47 | 1 | `app/Core/Database.php` complete (`connexion()`, `self::$pdo`), `app/Models/Equipement.php` : trous de `trouver()` (`Models`, `static`, `fetch`), puis `tous()`, `disponibles()`, `estDisponible()` et `decompte()`. Essai rapide avec `require` des 2 fichiers (pas encore de chargeur) : `tous()` 4, `tous('cam')` 1, `trouver(999)` `false`, `estDisponible(2)` `false` | Constat : avec `FETCH_ASSOC` par defaut, `decompte()` donnait une liste de lignes `['etat' => ..., 'COUNT(*)' => ...]` et pas un tableau etat => nombre | `fetchAll(PDO::FETCH_KEY_PAIR)` : 1ere colonne en cle, 2eme en valeur, d'ou `use PDO;` dans le modele |
 | 20:15 | 2 | `app/autoload.php` complete (`App\\`, `'/'`), `public/index.php` remplace par la version avec `Router` et `Request`, `config.php` deplace de `src/` vers `config/` (`init.php` adapte). `essai.php` a la racine : `php init.php` puis `php essai.php` affiche les 4 equipements sans aucun `require` du modele, puis script supprime | Constat : le site ne repond plus, `public/index.php` charge deja `app/helpers.php`, `Router`, `Request` et `config/routes.php` qui n'existent pas encore | Normal a ce stade, ces fichiers sont ecrits en partie 3. Le chargeur se teste seul avec `essai.php` |
-| | 3 | | | |
+| 20:40 | 3 | `Request` (`methode()`, `chemin()`, `get()`, `post()`), `Controller` (`vue()`, `rediriger()`, `erreur()` publique), `Router` (cree le controleur avec la requete, 404 et 405 via `new Controller`), `config/routes.php` avec `[Classe::class, 'methode']`, `Pret` (`trouver()`, `deEquipement()`, `valider()`, `enregistrer()`, `rendre()`), les 3 controleurs, gabarits deplaces dans `app/Views/` sans changement, `helpers.php` reduit a `e()`, `classe_etat()`, `url()`, `init.php` sur `Database::connexion()`. Routes testees une par une avec `curl`, puis `src/` et `templates/` supprimes | Constat : le modele ne peut pas renvoyer 404 ou 409, il ne connait pas le HTTP, alors que `retour()` doit distinguer pret inexistant et pret deja rendu | `Pret::trouver()` ajoute : le controleur teste le pret, choisit 404 ou 409, puis appelle `Pret::rendre()` |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -56,7 +56,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
-> Réponse :
+> Réponse : le `Router` n'est pas un controleur, il appelle `erreur()` depuis l'exterieur pour les 404 et 405 (`$controleur->erreur(404, ...)`). En `protected`, seuls `Controller` et ses classes filles pourraient l'appeler. Validation dans le modele : les regles sont ecrites une seule fois et suivent les donnees, quel que soit l'appelant (formulaire, futur test, future API). Elles se testent sans navigateur (partie 4) et `PretController::enregistrer()` reste court : lire, valider, enregistrer, rediriger.
 
 **Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
 
@@ -94,23 +94,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
-
-### Échange n° 2
-
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 3, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : ~10 min. `repartir()` garde comme en seance 3 avec `$action(...array_map('intval', $trouve))`, mais `$action` est maintenant `[EquipementController::class, 'liste']` : `Non-static method App\Controllers\EquipementController::liste() cannot be called statically`.
+- **Prompt envoyé** : « mon routeur recoit [EquipementController::class, 'liste'] et je fais $action(...$parametres) comme en seance 3, mais php dit que la methode ne peut pas etre appelee statiquement. Comment creer le controleur avec la requete puis appeler la methode ? »
+- **Réponse retenue (résumé)** : un tableau `[classe, methode]` appele directement est un appel statique. Il faut decomposer la route (`[$methode, $motif, [$classe, $action]]`), creer l'objet avec `new $classe($requete)` puis appeler `$controleur->$action(...)`.
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA passait par `call_user_func_array([new $classe($requete), $action], $parametres)` et declarait `Controller` en `abstract`. Pas retenu : `$controleur->$action(...)` est plus lisible, et `Controller` doit pouvoir etre cree par le routeur pour afficher les 404 et 405.
+- **Vérification effectuée (documentation, test, relecture du code)** : doc php sur `new` avec un nom de classe dans une variable, puis `curl` sur les 6 routes, `/equipements/abc` (404) et POST `/equipements` (405).
+- **Apprentissage (une phrase, avec vos mots)** : une methode d'instance a besoin d'un objet, donc le routeur doit d'abord faire `new` avec le nom de classe de la route avant d'appeler la methode.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -123,6 +113,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
 | `PHP Fatal error:  Uncaught Error: Class "App\Models\Equipement" not found in E:\itu\M1\projet\m1-pret-materiel\seance-04\essai.php:7` | Partie 2 : essai volontaire, `Equipement.php` renomme en `equipements.php`, le chargeur cherche `app/Models/Equipement.php` qui n'existe plus | Fichier renomme en `Equipement.php` | Un fichier par classe, avec exactement le nom de la classe et dans le dossier de son espace de noms |
+| `PHP Fatal error:  Uncaught Error: Non-static method App\Controllers\EquipementController::liste() cannot be called statically in E:\itu\M1\projet\m1-pret-materiel\seance-04\app\Core\Router.php:28` | Partie 3 : `$action(...)` garde de la seance 3, le tableau `[Classe::class, 'methode']` est appele comme une methode statique | `$controleur = new $classe($requete);` puis `$controleur->$action(...)` | Une methode sans `static` s'appelle sur un objet : creer l'objet avant (voir echange IA n° 1) |
 
 ---
 
