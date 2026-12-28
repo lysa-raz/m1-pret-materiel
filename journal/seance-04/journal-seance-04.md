@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 28/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 3 h (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-04/journal-seance-04.md` |
-| **Dernier commit** | |
+| **Dernier commit** | SEANCE 04 Fin de seance : auto-evaluation, bilan, liste de controle |
 | **Système et version de PHP** | Windows 11 Home, PHP 8.3.38 (`pdo_sqlite` active) |
 
 ---
@@ -131,60 +131,60 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Rôle du modèle, de la vue et du contrôleur, en une phrase chacun**
 
-> 
+> Modele : lit et ecrit les donnees et applique les regles (`Equipement`, `Pret::valider()`), sans HTML ni HTTP. Vue : affiche des donnees deja pretes (`app/Views/liste.php`), sans acces a la base. Controleur : recoit la requete, appelle le modele et choisit une vue ou une redirection (`PretController::enregistrer()`).
 
 **2. Deux règles de dépendance entre modèle, vue et contrôleur**
 
-> 
+> Les controleurs et les vues n'appellent jamais `Database` et ne contiennent pas de SQL. Les modeles ne lisent ni `$_GET` ni `$_POST`, n'affichent rien et ne redirigent pas. Verifie avec les `grep` de la partie 5.
 
 **3. Rôle du chargeur automatique et association d'une classe à un fichier**
 
-> 
+> `spl_autoload_register()` enregistre une fonction que PHP appelle quand une classe est utilisee sans etre chargee, plus besoin de `require` pour chaque classe. `App\Models\Pret` : on retire `App\`, `\` devient `/`, on ajoute `.php`, donc `app/Models/Pret.php`.
 
 **4. Pourquoi tester un modèle sans passer par le navigateur ?**
 
-> 
+> C'est rapide et refait a chaque modification en une commande (`php tests/modeles.php`), sans serveur ni formulaire a remplir. Les regles sont testees directement (e-mail invalide, equipement deja prete, 14 jours), sur une base temporaire, et le code de sortie dit tout de suite si quelque chose a casse.
 
 **5. Différence entre une méthode `static` et une méthode d'instance, avec un exemple de chaque dans l'application**
 
-> 
+> `static` : appartient a la classe et s'appelle sans objet, par exemple `Equipement::tous()` ou `Database::connexion()`. Instance : a besoin d'un objet et utilise ses proprietes avec `$this`, par exemple `EquipementController::liste()` qui lit `$this->requete->get('q')`, d'ou le `new $classe($requete)` dans le routeur.
 
 **6. Deux limites de ce MVC fait maison**
 
-> 
+> Tout est a maintenir a la main : routeur avec expressions regulieres, `Request`, chargeur, rendu des vues, sans fonctions courantes (protection CSRF, sessions et messages flash, page d'erreur 500). Les modeles sont tous statiques et appellent `Database` directement, donc difficiles a remplacer pour les tests (il a fallu `DB_FILE` conditionnel et `Database::fermer()` en partie 4).
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : la separation modele, vue, controleur : chaque couche a sa place, et une regle de gestion (14 jours) se change dans un seul fichier.
+- **Une notion encore floue** : quand preferer des methodes d'instance a des methodes statiques dans les modeles, et comment le defi D (interface de depot) changerait les tests.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `app/autoload.php`, ligne 3, `$prefixe = 'App\\';` : pourquoi il faut 2 barres obliques inversees meme entre apostrophes.
+- **Part du travail assistée par l'IA** (estimation en %) : 15 %
 - **Trois éléments de code écrits à la main qu'une bibliothèque pourrait fournir (pour la séance 5)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 5** :
+  1. Le chargeur automatique `app/autoload.php` (Composer et sa regle PSR-4).
+  2. Le routeur avec ses expressions regulieres et la gestion des 404 et 405 (`app/Core/Router.php`).
+  3. Le rendu des vues avec `extract()`, `ob_start()` et `e()` pour l'echappement (`Controller::vue()`).
+- **Question à poser en début de séance 5** : avec Composer, est-ce que `app/autoload.php` disparait completement, et comment garder l'espace de noms `App\` ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☐ | ☐ |
-| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☐ | ☐ |
-| Écrire un test automatisé simple | ☐ | ☐ | ☐ | ☐ |
-| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☐ | ☐ |
+| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☒ | ☐ |
+| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☒ | ☐ |
+| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☒ | ☐ |
+| Écrire un test automatisé simple | ☐ | ☐ | ☒ | ☐ |
+| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
-- [ ] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-04/` du dépôt public
-- [ ] Captures dans `journal/seance-04/captures/`
-- [ ] Sources placées dans `seance-04/`, commits poussés
+- [x] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
+- [x] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-04/` du dépôt public
+- [x] Captures dans `journal/seance-04/captures/`
+- [x] Sources placées dans `seance-04/`, commits poussés
 - [ ] Tag `seance-04` créé et poussé
