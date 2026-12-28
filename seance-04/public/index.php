@@ -1,15 +1,10 @@
 <?php
-require __DIR__ . '/../src/config.php';
-require RACINE . '/src/db.php';
-require RACINE . '/src/helpers.php';
-require RACINE . '/src/router.php';
-require RACINE . '/src/actions.php';
+require __DIR__ . '/../config/config.php';
+require RACINE . '/app/autoload.php';
+require RACINE . '/app/helpers.php';
 
-$routes = require RACINE . '/src/routes.php';
+use App\Core\Request;
+use App\Core\Router;
 
-register_shutdown_function(function (): void {
-    $ligne = date('Y-m-d H:i:s') . ' ' . $_SERVER['REQUEST_METHOD'] . ' ' . chemin_courant() . ' ' . http_response_code() . "\n";
-    file_put_contents(RACINE . '/data/acces.log', $ligne, FILE_APPEND | LOCK_EX);
-});
-
-repartir($_SERVER['REQUEST_METHOD'], chemin_courant(), $routes);
+$routeur = new Router(require RACINE . '/config/routes.php');
+$routeur->repartir(new Request());
