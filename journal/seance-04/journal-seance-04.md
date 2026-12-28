@@ -38,7 +38,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 19:47 | 1 | `app/Core/Database.php` complete (`connexion()`, `self::$pdo`), `app/Models/Equipement.php` : trous de `trouver()` (`Models`, `static`, `fetch`), puis `tous()`, `disponibles()`, `estDisponible()` et `decompte()`. Essai rapide avec `require` des 2 fichiers (pas encore de chargeur) : `tous()` 4, `tous('cam')` 1, `trouver(999)` `false`, `estDisponible(2)` `false` | Constat : avec `FETCH_ASSOC` par defaut, `decompte()` donnait une liste de lignes `['etat' => ..., 'COUNT(*)' => ...]` et pas un tableau etat => nombre | `fetchAll(PDO::FETCH_KEY_PAIR)` : 1ere colonne en cle, 2eme en valeur, d'ou `use PDO;` dans le modele |
-| | 2 | | | |
+| 20:15 | 2 | `app/autoload.php` complete (`App\\`, `'/'`), `public/index.php` remplace par la version avec `Router` et `Request`, `config.php` deplace de `src/` vers `config/` (`init.php` adapte). `essai.php` a la racine : `php init.php` puis `php essai.php` affiche les 4 equipements sans aucun `require` du modele, puis script supprime | Constat : le site ne repond plus, `public/index.php` charge deja `app/helpers.php`, `Router`, `Request` et `config/routes.php` qui n'existent pas encore | Normal a ce stade, ces fichiers sont ecrits en partie 3. Le chargeur se teste seul avec `essai.php` |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -52,7 +52,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
-> Réponse :
+> Réponse : quand le code utilise une classe qui n'est pas encore chargee (`Equipement::tous()`, `new Router(...)`). PHP lui passe le nom complet `App\Models\Equipement`, elle retire `App\` et transforme `\` en `/` pour trouver `app/Models/Equipement.php`. Si le fichier n'a pas le bon nom, `is_file()` est faux, rien n'est charge et PHP s'arrete sur `Class "App\Models\Equipement" not found` (teste en renommant le fichier en `equipements.php`). Sous Windows la casse ne compte pas (`equipement.php` marcherait), sous Linux si.
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
@@ -122,7 +122,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| `PHP Fatal error:  Uncaught Error: Class "App\Models\Equipement" not found in E:\itu\M1\projet\m1-pret-materiel\seance-04\essai.php:7` | Partie 2 : essai volontaire, `Equipement.php` renomme en `equipements.php`, le chargeur cherche `app/Models/Equipement.php` qui n'existe plus | Fichier renomme en `Equipement.php` | Un fichier par classe, avec exactement le nom de la classe et dans le dossier de son espace de noms |
 
 ---
 
