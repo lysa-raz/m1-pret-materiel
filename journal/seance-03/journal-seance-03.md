@@ -5,7 +5,7 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 24/12/2026 |
-| **Durée réelle** | environ 3 h 30 (hors pauses) |
+| **Durée réelle** | environ 3 h (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
 | **Dernier commit** | SEANCE 03 Fin de seance : auto-evaluation, bilan, liste de controle |
