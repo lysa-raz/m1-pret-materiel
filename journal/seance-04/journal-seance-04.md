@@ -41,7 +41,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | 20:15 | 2 | `app/autoload.php` complete (`App\\`, `'/'`), `public/index.php` remplace par la version avec `Router` et `Request`, `config.php` deplace de `src/` vers `config/` (`init.php` adapte). `essai.php` a la racine : `php init.php` puis `php essai.php` affiche les 4 equipements sans aucun `require` du modele, puis script supprime | Constat : le site ne repond plus, `public/index.php` charge deja `app/helpers.php`, `Router`, `Request` et `config/routes.php` qui n'existent pas encore | Normal a ce stade, ces fichiers sont ecrits en partie 3. Le chargeur se teste seul avec `essai.php` |
 | 20:40 | 3 | `Request` (`methode()`, `chemin()`, `get()`, `post()`), `Controller` (`vue()`, `rediriger()`, `erreur()` publique), `Router` (cree le controleur avec la requete, 404 et 405 via `new Controller`), `config/routes.php` avec `[Classe::class, 'methode']`, `Pret` (`trouver()`, `deEquipement()`, `valider()`, `enregistrer()`, `rendre()`), les 3 controleurs, gabarits deplaces dans `app/Views/` sans changement, `helpers.php` reduit a `e()`, `classe_etat()`, `url()`, `init.php` sur `Database::connexion()`. Routes testees une par une avec `curl`, puis `src/` et `templates/` supprimes | Constat : le modele ne peut pas renvoyer 404 ou 409, il ne connait pas le HTTP, alors que `retour()` doit distinguer pret inexistant et pret deja rendu | `Pret::trouver()` ajoute : le controleur teste le pret, choisit 404 ou 409, puis appelle `Pret::rendre()` |
 | 21:35 | 4 | `tests/modeles.php` : `DB_FILE` vers `sys_get_temp_dir()` avant `config/config.php`, base creee avec `schema.sql`, fonction `verifier()`, 10 verifications (`tous` avec et sans recherche, `trouver` 3 et 999, `disponibles`, `valider` correct, e-mail invalide, equipement deja prete, `enregistrer` puis etat, `rendre` puis Disponible), base supprimee, `exit(1)` si echec. Echec force (4 remplace par 5) : `ÉCHEC` affiche et code de sortie 1 | Constat : `config.php` redefinissait `DB_FILE` (`Warning: Constant DB_FILE already defined`), puis `unlink()` refusait de supprimer la base encore ouverte | `DB_FILE` defini dans `config.php` seulement si `!defined('DB_FILE')`, et `Database::fermer()` avant `unlink()` |
-| | 5 | | | |
+| 21:59 | 5 | Experience A : regle des 14 jours ajoutee dans `Pret::valider()` (2 lignes), testee par POST : retour au 12/01 refuse avec "Un pret ne peut pas depasser 14 jours." (200), retour au 11/01 accepte (302), `tests/modeles.php` toujours OK. Experience B : les 3 `grep` lances dans `seance-04/`, aucune ligne affichee | Constat : la 3eme commande ne peut rien trouver, dans `"..."` bash transforme `\$` en `$`, et grep lit `$` comme fin de ligne (0 sur une ligne contenant `$_GET`) | Relancee avec des apostrophes `'\$_GET|\$_POST'` : 1 sur la ligne d'essai, rien dans `app/Models` et `app/Views`, seulement dans `app/Core/Request.php` |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -64,7 +64,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
-> Réponse :
+> Réponse : un seul fichier, `app/Models/Pret.php`, 2 lignes dans `valider()`. Aucun controleur ni vue touche, le message s'affiche deja grace a la liste `$erreurs`. En seance 2 c'etait aussi un seul fichier, `formulaire.php`, mais il fallait retrouver la validation au milieu du SQL et du HTML de la page, et rien ne permettait de la tester sans navigateur.
 
 ---
 
@@ -73,18 +73,18 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
 | Nombre de vérifications écrites et nombre réussies | 10 ecrites, 10 `OK`, "Toutes les verifications sont reussies.", code de sortie 0. Avec un echec force : 1 `ÉCHEC`, code 1 | Oui |
-| `grep -rn "Database" app/Controllers app/Views` | | |
-| `grep -rnE "echo|<html|<div" app/Models` | | |
-| `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | | |
-| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | | |
+| `grep -rn "Database" app/Controllers app/Views` | Aucune ligne | Oui |
+| `grep -rnE "echo|<html|<div" app/Models` | Aucune ligne | Oui |
+| `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | Aucune ligne, mais la commande ne trouve rien meme sur un vrai `$_GET`. Avec `'\$_GET|\$_POST'` : aucune ligne dans `app/Models` et `app/Views` (seulement `app/Core/Request.php`, hors audit) | Oui, verifie avec la commande corrigee |
+| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | `GET /` et `/equipements` 200, `/equipements/999` 404, `POST /equipements` 405, `POST /prets/3/retour` 302 puis 409, pret valide 302 | Oui |
 
 ---
 
 ## 4. Expérience A de la partie 5 : modifier une règle de gestion
 
-- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :
-- **Même modification dans la séance 2 : fichiers concernés** :
-- **Conclusion sur la séparation des responsabilités** :
+- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** : dans `Pret::valider()`, apres le test des dates : `$valeurs['date_retour'] > date('Y-m-d', strtotime($valeurs['date_sortie'] . ' +14 days'))` ajoute "Un pret ne peut pas depasser 14 jours.". Un seul fichier modifie : `app/Models/Pret.php`.
+- **Même modification dans la séance 2 : fichiers concernés** : `formulaire.php` seulement, ou la validation est entre le traitement du POST, la requete SQL et le HTML du formulaire.
+- **Conclusion sur la séparation des responsabilités** : le nombre de fichiers est le meme, mais la regle se trouve tout de suite (le modele `Pret`), la modification ne touche ni HTML ni HTTP, et elle est verifiable avec `php tests/modeles.php` sans ouvrir le navigateur.
 
 ---
 

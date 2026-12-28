@@ -34,6 +34,8 @@ class Pret
             $erreurs[] = 'La date de sortie et la date de retour prevue sont obligatoires.';
         } elseif ($valeurs['date_retour'] < $valeurs['date_sortie']) {
             $erreurs[] = 'La date de retour prevue ne peut pas etre avant la date de sortie.';
+        } elseif ($valeurs['date_retour'] > date('Y-m-d', strtotime($valeurs['date_sortie'] . ' +14 days'))) {
+            $erreurs[] = 'Un pret ne peut pas depasser 14 jours.';
         }
         if (!Equipement::estDisponible($valeurs['equipement'])) {
             $erreurs[] = "L'equipement choisi n'est pas disponible.";
