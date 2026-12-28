@@ -37,7 +37,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 19:47 | 1 | `app/Core/Database.php` complete (`connexion()`, `self::$pdo`), `app/Models/Equipement.php` : trous de `trouver()` (`Models`, `static`, `fetch`), puis `tous()`, `disponibles()`, `estDisponible()` et `decompte()`. Essai rapide avec `require` des 2 fichiers (pas encore de chargeur) : `tous()` 4, `tous('cam')` 1, `trouver(999)` `false`, `estDisponible(2)` `false` | Constat : avec `FETCH_ASSOC` par defaut, `decompte()` donnait une liste de lignes `['etat' => ..., 'COUNT(*)' => ...]` et pas un tableau etat => nombre | `fetchAll(PDO::FETCH_KEY_PAIR)` : 1ere colonne en cle, 2eme en valeur, d'ou `use PDO;` dans le modele |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -48,7 +48,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 1 : que signifie `static` devant une méthode ? Pourquoi la connexion est-elle conservée dans une propriété statique ? Quelle différence entre `self::` et `$this->` ?**
 
-> Réponse :
+> Réponse : `static` : la methode appartient a la classe, pas a un objet, on l'appelle directement avec `Equipement::trouver(3)` sans `new`. Propriete statique : elle est partagee par toute la classe pendant la requete, donc la connexion est creee au 1er appel puis reutilisee (`Database::connexion() === Database::connexion()` donne `true`), comme le `static $pdo` de `connecter()` en seance 3. `self::` vise la classe (proprietes et methodes statiques), `$this->` vise l'objet courant et n'existe pas dans une methode statique.
 
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
