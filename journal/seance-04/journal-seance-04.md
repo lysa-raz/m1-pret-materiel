@@ -42,7 +42,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | 20:40 | 3 | `Request` (`methode()`, `chemin()`, `get()`, `post()`), `Controller` (`vue()`, `rediriger()`, `erreur()` publique), `Router` (cree le controleur avec la requete, 404 et 405 via `new Controller`), `config/routes.php` avec `[Classe::class, 'methode']`, `Pret` (`trouver()`, `deEquipement()`, `valider()`, `enregistrer()`, `rendre()`), les 3 controleurs, gabarits deplaces dans `app/Views/` sans changement, `helpers.php` reduit a `e()`, `classe_etat()`, `url()`, `init.php` sur `Database::connexion()`. Routes testees une par une avec `curl`, puis `src/` et `templates/` supprimes | Constat : le modele ne peut pas renvoyer 404 ou 409, il ne connait pas le HTTP, alors que `retour()` doit distinguer pret inexistant et pret deja rendu | `Pret::trouver()` ajoute : le controleur teste le pret, choisit 404 ou 409, puis appelle `Pret::rendre()` |
 | 21:35 | 4 | `tests/modeles.php` : `DB_FILE` vers `sys_get_temp_dir()` avant `config/config.php`, base creee avec `schema.sql`, fonction `verifier()`, 10 verifications (`tous` avec et sans recherche, `trouver` 3 et 999, `disponibles`, `valider` correct, e-mail invalide, equipement deja prete, `enregistrer` puis etat, `rendre` puis Disponible), base supprimee, `exit(1)` si echec. Echec force (4 remplace par 5) : `ÉCHEC` affiche et code de sortie 1 | Constat : `config.php` redefinissait `DB_FILE` (`Warning: Constant DB_FILE already defined`), puis `unlink()` refusait de supprimer la base encore ouverte | `DB_FILE` defini dans `config.php` seulement si `!defined('DB_FILE')`, et `Database::fermer()` avant `unlink()` |
 | 21:59 | 5 | Experience A : regle des 14 jours ajoutee dans `Pret::valider()` (2 lignes), testee par POST : retour au 12/01 refuse avec "Un pret ne peut pas depasser 14 jours." (200), retour au 11/01 accepte (302), `tests/modeles.php` toujours OK. Experience B : les 3 `grep` lances dans `seance-04/`, aucune ligne affichee | Constat : la 3eme commande ne peut rien trouver, dans `"..."` bash transforme `\$` en `$`, et grep lit `$` comme fin de ligne (0 sur une ligne contenant `$_GET`) | Relancee avec des apostrophes `'\$_GET|\$_POST'` : 1 sur la ligne d'essai, rien dans `app/Models` et `app/Views`, seulement dans `app/Core/Request.php` |
-| | 6 | | | |
+| 22:13 | 6 | Defi B : `Pret::enRetard()` (jointure avec `equipements`, prets non rendus dont `date_retour_prevue` est avant aujourd'hui), route GET `/prets/retards`, `PretController::retards()`, vue `retards.php`. Tests : 200 avec le pret de Hery (prevu le 20/12), POST 405, puis retour du pret et page vide "Aucun pret en retard". Audit `grep` et `tests/modeles.php` toujours OK | Constat : une seule methode de modele, une ligne de route, une methode de controleur et une vue suffisent pour une nouvelle page | Le SQL reste dans `Pret`, le controleur ne fait que passer `Pret::enRetard()` a la vue |
 
 ### Questions posées par le TP
 
@@ -120,10 +120,10 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-04/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : B, prets en retard
+- **Démarche suivie** : en suivant les couches. Modele : `Pret::enRetard()` avec `JOIN equipements` pour avoir reference et designation, `date_retour_effective IS NULL` et `date_retour_prevue < :aujourdhui` (date du jour passee en parametre, comparaison possible car les dates sont au format `AAAA-MM-JJ`), tri par date prevue. Route `['GET', '#^/prets/retards$#', [PretController::class, 'retards']]`, controleur en une ligne, vue `app/Views/retards.php` sur le modele de `liste.php` avec un bouton vers la fiche pour enregistrer le retour.
+- **Résultat** (captures dans `journal/seance-04/captures/`) : `/prets/retards` affiche PC-014, Ordinateur portable, Hery, retour prevu le 20/12/2026 (`retards.png`). Apres `POST /prets/3/retour`, la page affiche "Aucun pret en retard" (`retards-vide.png`). POST `/prets/retards` : 405.
+- **Limites constatées** : pas de lien dans le menu, la page n'est accessible que par son adresse. Le nombre de jours de retard n'est pas affiche. Pas de verification dans `tests/modeles.php` pour `enRetard()`, et le resultat depend de la date du jour.
 
 ---
 
