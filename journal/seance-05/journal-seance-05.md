@@ -39,7 +39,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 |---|---|---|---|---|
 | 10:57 | 1 | `composer.json` : `"psr-4": {"App\\": "app/"}`, puis `composer dump-autoload` (`App\\` ajoute dans `vendor/composer/autoload_psr4.php` a cote de `flight\\`). `app/autoload.php` supprime, `vendor/autoload.php` inclus dans `public/index.php`, `init.php` et `tests/modeles.php`. `php init.php` OK, `php tests/modeles.php` : 10 `OK`, code 0. Site : `/` 200, `/equipements/999` 404 | Constat : `init.php` est a la racine de `seance-05/`, le chemin `/../vendor/autoload.php` du TP sortirait du projet | `require __DIR__ . '/vendor/autoload.php';` dans `init.php`, `/../` garde dans `public/` et `tests/` |
 | 15:05 | 2 | `Flight::start()` dans `public/index.php`, 3 routes Flight dans `config/routes.php` (`@id:[0-9]+`), `afficher()` (2 `Flight::render()`, contenu stocke dans `contenu`) et `erreur()` dans `app/helpers.php`. `AccueilController` et `EquipementController` sans heritage, recherche lue avec `Flight::request()->query->q`. `Router.php`, `Request.php` et `Controller.php` supprimes (`PretController` migre en partie 3, ses routes ne sont pas encore declarees). `/` et `/equipements/2` 200, `/equipements/abc` 404, tests OK | Constat : avec `detail(int $id)`, `/equipements/2` donnait une page 500 sans message, Flight passe `'2'` en chaine et `Dispatcher.php` est en `strict_types=1` | Message lu avec `flight.debug` le temps de l'essai (echange IA n° 1), puis `detail(string $id)` et `(int) $id` dans la methode |
-| | 3 | | | |
+| 15:34 | 3 | `PretController` sans heritage : `query->equipement` dans `formulaire()`, `Flight::request()->data` dans `enregistrer()` (champs avec `trim()`), `retour(string $id)` avec `(int) $id`, `erreur()` pour 404 et 409, `Flight::redirect()` apres enregistrement et retour. 7 routes dans `config/routes.php` (les 6 de la seance 4 et `/prets/retards` du defi B), `Flight::map('notFound', ...)` qui appelle `erreur(404, ...)`. Chaque route testee avec `curl` apres `php init.php`, navigation active verifiee sur `/equipements` et `/prets/nouveau`, aucun `$_GET`, `$_POST`, `$_SERVER` dans `app/Controllers` | Constat : redirection en 303 avec Flight, 302 en seance 4. 405 garde, mais avec la page texte de Flight ("Method Not Allowed. Allowed Methods are: GET, HEAD, OPTIONS") | Codes conformes, les pages 404, 409 passent par `erreur()` dans la mise en page. `exit` garde apres `Flight::stop()` dans `erreur()` (echange IA n° 2) |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -70,12 +70,12 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 |---|---|---|
 | `GET /` | 200, page d'accueil dans `layout.php` | Oui |
 | `GET /equipements/2` | 200, fiche du PC-014 avec ses prets (apres le passage en `string $id`, 500 avant) | Oui |
-| `GET /equipements/abc` | 404, page par defaut de Flight "404 Not Found" hors mise en page | Oui pour le code, page a gerer en partie 3 |
+| `GET /equipements/abc` | 404, page par defaut de Flight "404 Not Found" hors mise en page, puis "Page introuvable." dans la mise en page avec `Flight::map('notFound', ...)` en partie 3 | Oui |
 | `GET /equipements/999` | 404, "Equipement introuvable." dans la mise en page via `erreur()` | Oui |
-| `POST /prets/nouveau` avec des données invalides | | |
-| `POST /prets/nouveau` avec des données valides (code de redirection) | | |
+| `POST /prets/nouveau` avec des données invalides | 200, formulaire reaffiche avec les valeurs saisies et 3 messages (e-mail invalide, date de retour avant la sortie, equipement non disponible) | Oui |
+| `POST /prets/nouveau` avec des données valides (code de redirection) | 303, `Location: /equipements/3`, en seance 4 c'etait 302 (`header('Location: ...')`) | Oui, code different de la seance 4 |
 | `GET /prets/3/retour` (route déclarée en POST seulement) | | |
-| `php tests/modeles.php` | | |
+| `php tests/modeles.php` | 10 `OK`, "Toutes les verifications sont reussies.", modeles non modifies | Oui |
 
 ---
 
@@ -103,13 +103,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 3, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : ~10 min. `exit` retire de `erreur()` pour voir si `Flight::stop()` suffit : `POST /prets/999/retour` donne 500 au lieu de 404, avec `flight.log_errors` : `Trying to access array offset on false` dans `PretController.php` ligne 55.
+- **Prompt envoyé** : « dans une fonction erreur() j'appelle Flight::stop() apres avoir affiche la page d'erreur, mais la methode du controleur continue apres l'appel et plante plus bas car $pret vaut false. Flight::stop() n'arrete pas le script ? »
+- **Réponse retenue (résumé)** : `Flight::stop()` envoie seulement la reponse (`$response->send()`), il ne fait pas `exit`, donc la suite de `retour()` s'execute. Il faut `exit` apres, ou `Flight::halt()` qui fait `exit()` par defaut.
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA proposait `Flight::halt($code, $message)`. Pas garde : `halt()` envoie le message en texte brut, sans `layout.php` comme le demande le cahier des charges. Garde `Flight::stop();` puis `exit;` avec le type de retour `never`, comme `erreur()` en seance 4.
+- **Vérification effectuée (documentation, test, relecture du code)** : lecture de `_stop()` et `_halt()` dans `vendor/flightphp/core/flight/Engine.php` (lignes 758 et 877, seul `_halt()` contient `exit()`), puis `POST /prets/999/retour` : 404 "Pret introuvable." dans la mise en page.
+- **Apprentissage (une phrase, avec vos mots)** : envoyer la reponse ne termine pas le script, apres `Flight::stop()` il faut encore `exit` pour que la methode du controleur ne continue pas.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -123,6 +123,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 |---|---|---|---|
 | `In Factory.php line 656: The openssl extension is required for SSL/TLS protection but is not available. If you can not enable the openssl extension, you can disable this error, at your own risk, by setting the 'disable-tls' option to true.` | Mise en place : `composer require flightphp/core`, la ligne `;extension=openssl` est commentee dans `C:\php\php.ini`, Composer ne peut pas telecharger depuis packagist en HTTPS | `extension=openssl` et `extension=zip` decommentees dans `php.ini`, verifie avec `php -m` | Verifier `php -m` avant d'installer Composer, ne pas utiliser `disable-tls` |
 | `App\Controllers\EquipementController::detail(): Argument #1 ($id) must be of type int, string given, called in E:\itu\M1\projet\m1-pret-materiel\seance-05\vendor\flightphp\core\flight\core\Dispatcher.php on line 344` | Partie 2 : `detail(int $id)` garde de la seance 4, Flight passe le parametre d'URL en chaine et `Dispatcher.php` est en `strict_types=1` (message visible seulement avec `flight.debug`) | `detail(string $id)` puis `$id = (int) $id;` | Parametres d'URL declares en `string` et convertis dans la methode du controleur |
+| `Trying to access array offset on false` (journal d'erreurs avec `flight.log_errors`, `E:\itu\M1\projet\m1-pret-materiel\seance-05\app\Controllers\PretController.php(55)`) | Partie 3 : essai de `erreur()` sans `exit`, `Flight::stop()` envoie la page 404 mais `retour()` continue et lit `$pret['date_retour_effective']` alors que `$pret` vaut `false` | `exit;` remis apres `Flight::stop();` dans `erreur()` | Une fonction qui arrete le traitement finit par `exit` et se declare `never` (voir echange IA n° 2) |
 
 ---
 
