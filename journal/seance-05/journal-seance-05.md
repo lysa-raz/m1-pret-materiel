@@ -37,7 +37,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 10:57 | 1 | `composer.json` : `"psr-4": {"App\\": "app/"}`, puis `composer dump-autoload` (`App\\` ajoute dans `vendor/composer/autoload_psr4.php` a cote de `flight\\`). `app/autoload.php` supprime, `vendor/autoload.php` inclus dans `public/index.php`, `init.php` et `tests/modeles.php`. `php init.php` OK, `php tests/modeles.php` : 10 `OK`, code 0. Site : `/` 200, `/equipements/999` 404 | Constat : `init.php` est a la racine de `seance-05/`, le chemin `/../vendor/autoload.php` du TP sortirait du projet | `require __DIR__ . '/vendor/autoload.php';` dans `init.php`, `/../` garde dans `public/` et `tests/` |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -48,7 +48,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 **Partie 1 : que contient `composer.lock` et pourquoi le versionne-t-on ? Quelle différence entre `composer install` et `composer update` ?**
 
-> Réponse :
+> Réponse : la version exacte de chaque paquet installe (`flightphp/core` en `v3.19.6`, avec son commit `4af51d8...` et l'adresse de l'archive), plus un `content-hash` de `composer.json`. `composer.json` dit seulement `^3.19`. On le versionne pour que tout le monde (et une autre machine) reinstalle exactement les memes versions. `composer install` lit `composer.lock` et installe ces versions sans rien changer. `composer update` relit `composer.json`, cherche les versions les plus recentes autorisees par `^3.19`, puis reecrit `composer.lock`.
 
 **Partie 2 : qui crée l'objet contrôleur : votre code ou Flight ? Que se passe-t-il si une méthode de contrôleur déclare un paramètre `int $id` ? Notez le message d'erreur exact et son explication.**
 
