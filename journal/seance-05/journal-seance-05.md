@@ -42,7 +42,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | 15:34 | 3 | `PretController` sans heritage : `query->equipement` dans `formulaire()`, `Flight::request()->data` dans `enregistrer()` (champs avec `trim()`), `retour(string $id)` avec `(int) $id`, `erreur()` pour 404 et 409, `Flight::redirect()` apres enregistrement et retour. 7 routes dans `config/routes.php` (les 6 de la seance 4 et `/prets/retards` du defi B), `Flight::map('notFound', ...)` qui appelle `erreur(404, ...)`. Chaque route testee avec `curl` apres `php init.php`, navigation active verifiee sur `/equipements` et `/prets/nouveau`, aucun `$_GET`, `$_POST`, `$_SERVER` dans `app/Controllers` | Constat : redirection en 303 avec Flight, 302 en seance 4. 405 garde, mais avec la page texte de Flight ("Method Not Allowed. Allowed Methods are: GET, HEAD, OPTIONS") | Codes conformes, les pages 404, 409 passent par `erreur()` dans la mise en page. `exit` garde apres `Flight::stop()` dans `erreur()` (echange IA n° 2) |
 | 18:55 | 4 | Tableau de comparaison rempli a partir des fichiers supprimes (`git show` sur `seance-04/`) : `Router.php` 32 lignes, `Request.php` 22, `Controller.php` 30, `autoload.php` 11, environ 95 lignes en moins, contre une quinzaine ajoutees (`afficher()`, `erreur()`, section `autoload`). Conclusion ecrite | Constat : des lignes reviennent dans les controleurs, `trim()` et `(int)` sur chaque champ et chaque parametre d'URL, que `Request` et le routeur faisaient avant | Gain compte en net dans le tableau, la conversion reste a la charge de l'application |
 | 19:35 | 5 | Lecture de `Route::matchUrl()` (`@id:[0-9]+` en `(?P<id>[0-9]+)`), de `Router::route()` et de `Engine::_start()`, `_methodNotFound()`, `_redirect()`. `curl -i` : `GET /prets/3/retour` 405 avec `Allow: POST, OPTIONS`, redirection 303. Memes requetes sur le serveur de la seance 4 (port 8001) pour comparer : `/EQUIPEMENTS/2`, `/equipements/2/`, `HEAD`, `OPTIONS` | Constat : la regex est construite avec le drapeau `i` et un `/?` final, `/EQUIPEMENTS/2` repond 200 avec Flight et 404 en seance 4. `HEAD` et `OPTIONS` sont acceptes sans etre declares | Comportements notes dans la section 4 et la question de la partie 5, routes laissees sans changement |
-| | 6 | | | |
+| 19:55 | 6 | Defi A : `app/Controllers/ApiController.php` avec `liste()` (`Flight::json(Equipement::tous())`) et `detail(string $id)` (404 et `{"erreur": ...}` si inconnu), 2 routes `GET /api/equipements` et `GET /api/equipements/@id:[0-9]+`. Tests `curl -i` : 200 et 404 en `application/json`, POST 405, captures prises, `tests/modeles.php` OK | Constat : `Flight::json()` ne s'arrete pas tout seul (il ecrit seulement dans la reponse, `Engine.php` lignes 991 a 994), et les accents sortent en `\u00e9` | `return;` apres le `Flight::json(..., 404)`. `\u00e9` laisse tel quel, c'est du JSON valide |
 
 ### Questions posées par le TP
 
@@ -150,10 +150,10 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-05/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : A, API JSON
+- **Démarche suivie** : un controleur a part, `ApiController`, pour ne pas melanger HTML et JSON dans `EquipementController`. Memes appels au modele que les pages (`Equipement::tous()`, `Equipement::trouver()`), meme contrainte `@id:[0-9]+` et conversion `(int) $id` dans la methode. `Flight::json($donnees, $code)` encode, met `Content-Type: application/json` et le code. Lecture de `_json()` dans `Engine.php` : la reponse n'est pas arretee, d'ou le `return;` apres la reponse 404.
+- **Résultat** (captures dans `journal/seance-05/captures/`) : `/api/equipements` renvoie les 4 equipements en JSON, 200 (`api-equipements.png`). `/api/equipements/3` : `{"id":3,"reference":"RP-003","designation":"Raspberry Pi 4","etat":"Disponible"}`. `/api/equipements/999` : 404 et `{"erreur":"Equipement introuvable."}` (`api-equipement-999.png`). POST `/api/equipements` : 405.
+- **Limites constatées** : `/api/equipements/abc` renvoie la page 404 HTML de `notFound` et pas du JSON. Pas de recherche `?q=` dans l'API, pas d'API pour les prets. Accents encodes en `\u00e9` (`JSON_UNESCAPED_UNICODE` non utilise).
 
 ---
 
