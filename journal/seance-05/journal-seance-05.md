@@ -41,7 +41,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | 15:05 | 2 | `Flight::start()` dans `public/index.php`, 3 routes Flight dans `config/routes.php` (`@id:[0-9]+`), `afficher()` (2 `Flight::render()`, contenu stocke dans `contenu`) et `erreur()` dans `app/helpers.php`. `AccueilController` et `EquipementController` sans heritage, recherche lue avec `Flight::request()->query->q`. `Router.php`, `Request.php` et `Controller.php` supprimes (`PretController` migre en partie 3, ses routes ne sont pas encore declarees). `/` et `/equipements/2` 200, `/equipements/abc` 404, tests OK | Constat : avec `detail(int $id)`, `/equipements/2` donnait une page 500 sans message, Flight passe `'2'` en chaine et `Dispatcher.php` est en `strict_types=1` | Message lu avec `flight.debug` le temps de l'essai (echange IA n° 1), puis `detail(string $id)` et `(int) $id` dans la methode |
 | 15:34 | 3 | `PretController` sans heritage : `query->equipement` dans `formulaire()`, `Flight::request()->data` dans `enregistrer()` (champs avec `trim()`), `retour(string $id)` avec `(int) $id`, `erreur()` pour 404 et 409, `Flight::redirect()` apres enregistrement et retour. 7 routes dans `config/routes.php` (les 6 de la seance 4 et `/prets/retards` du defi B), `Flight::map('notFound', ...)` qui appelle `erreur(404, ...)`. Chaque route testee avec `curl` apres `php init.php`, navigation active verifiee sur `/equipements` et `/prets/nouveau`, aucun `$_GET`, `$_POST`, `$_SERVER` dans `app/Controllers` | Constat : redirection en 303 avec Flight, 302 en seance 4. 405 garde, mais avec la page texte de Flight ("Method Not Allowed. Allowed Methods are: GET, HEAD, OPTIONS") | Codes conformes, les pages 404, 409 passent par `erreur()` dans la mise en page. `exit` garde apres `Flight::stop()` dans `erreur()` (echange IA n° 2) |
 | 18:55 | 4 | Tableau de comparaison rempli a partir des fichiers supprimes (`git show` sur `seance-04/`) : `Router.php` 32 lignes, `Request.php` 22, `Controller.php` 30, `autoload.php` 11, environ 95 lignes en moins, contre une quinzaine ajoutees (`afficher()`, `erreur()`, section `autoload`). Conclusion ecrite | Constat : des lignes reviennent dans les controleurs, `trim()` et `(int)` sur chaque champ et chaque parametre d'URL, que `Request` et le routeur faisaient avant | Gain compte en net dans le tableau, la conversion reste a la charge de l'application |
-| | 5 | | | |
+| 19:35 | 5 | Lecture de `Route::matchUrl()` (`@id:[0-9]+` en `(?P<id>[0-9]+)`), de `Router::route()` et de `Engine::_start()`, `_methodNotFound()`, `_redirect()`. `curl -i` : `GET /prets/3/retour` 405 avec `Allow: POST, OPTIONS`, redirection 303. Memes requetes sur le serveur de la seance 4 (port 8001) pour comparer : `/EQUIPEMENTS/2`, `/equipements/2/`, `HEAD`, `OPTIONS` | Constat : la regex est construite avec le drapeau `i` et un `/?` final, `/EQUIPEMENTS/2` repond 200 avec Flight et 404 en seance 4. `HEAD` et `OPTIONS` sont acceptes sans etre declares | Comportements notes dans la section 4 et la question de la partie 5, routes laissees sans changement |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -71,7 +71,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 **Partie 5 : quelle différence de comportement avec votre routeur de la séance 4 ? Qu'apporte la lecture du code source par rapport à la documentation ?**
 
-> Réponse :
+> Réponse : le 405 est le meme (en seance 4 avec `$chemin_connu` dans `Router`), mais Flight ajoute l'en-tete `Allow: POST, OPTIONS` et une page texte sans mise en page. Differences : la correspondance ignore la casse (`/EQUIPEMENTS/2` 200, 404 en seance 4), une route GET accepte aussi `HEAD` (200, 405 en seance 4) et `OPTIONS` repond 204 au lieu de 405, et la redirection est en 303 au lieu de 302. Le code source montre ce qui n'est pas dans les exemples de la documentation : le drapeau `i` et le `/?` ajoutes a la regex, le parametre laisse en chaine (`urldecode()`, d'ou l'erreur `int $id` de la partie 2), la valeur par defaut `$code = 303`, et le fait que `Flight::stop()` ne fait pas `exit` (partie 3).
 
 ---
 
@@ -85,16 +85,16 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | `GET /equipements/999` | 404, "Equipement introuvable." dans la mise en page via `erreur()` | Oui |
 | `POST /prets/nouveau` avec des données invalides | 200, formulaire reaffiche avec les valeurs saisies et 3 messages (e-mail invalide, date de retour avant la sortie, equipement non disponible) | Oui |
 | `POST /prets/nouveau` avec des données valides (code de redirection) | 303, `Location: /equipements/3`, en seance 4 c'etait 302 (`header('Location: ...')`) | Oui, code different de la seance 4 |
-| `GET /prets/3/retour` (route déclarée en POST seulement) | | |
+| `GET /prets/3/retour` (route déclarée en POST seulement) | 405, `Allow: POST, OPTIONS`, texte "Method Not Allowed. Allowed Methods are: POST, OPTIONS" hors mise en page | Oui pour le code, meme code qu'en seance 4 |
 | `php tests/modeles.php` | 10 `OK`, "Toutes les verifications sont reussies.", modeles non modifies | Oui |
 
 ---
 
 ## 4. Expérience de la partie 5 : lire le code de Flight
 
-- **Fichier et ligne où `@id:[0-9]+` devient une expression régulière** :
-- **Code obtenu pour `GET /prets/3/retour` et endroit du code source qui le décide** :
-- **Code de redirection par défaut de Flight, comparé à celui de la séance 4** :
+- **Fichier et ligne où `@id:[0-9]+` devient une expression régulière** : `vendor/flightphp/core/flight/net/Route.php`, `matchUrl()`, lignes 151 a 162 : `preg_replace_callback('#@([\w]+)(:([^/\(\)]*))?#', ...)` remplace `@id:[0-9]+` par `(?P<id>[0-9]+)` (ligne 156, `[^/\?]+` sans motif, ligne 159). Ligne 164 ajoute `/?`, ligne 167 teste `'#^' . $regex . '(?:\?[\s\S]*)?$#i'`, et ligne 172 range la valeur avec `urldecode()`, donc en chaine.
+- **Code obtenu pour `GET /prets/3/retour` et endroit du code source qui le décide** : 405. `flight/net/Router.php`, `route()`, lignes 283 a 290 : aucune route GET ne correspond, la boucle garde dans `executedRoute` une route dont l'URL correspond mais pas la methode. `flight/Engine.php`, `_start()`, lignes 701 et 702 : `methodNotFound()` si `executedRoute` a la bonne URL et une autre methode, sinon `notFound()`. `_methodNotFound()`, lignes 912 a 921 : en-tete `Allow` puis `halt(405, ...)`.
+- **Code de redirection par défaut de Flight, comparé à celui de la séance 4** : 303 See Other, `flight/Engine.php` ligne 928 : `public function _redirect(string $url, int $code = 303): void`. En seance 4 c'etait 302, le code mis par php avec `header('Location: ...')`. 303 demande au navigateur de suivre en GET, ce qui convient apres un POST.
 
 ---
 
@@ -121,6 +121,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : l'IA proposait `Flight::halt($code, $message)`. Pas garde : `halt()` envoie le message en texte brut, sans `layout.php` comme le demande le cahier des charges. Garde `Flight::stop();` puis `exit;` avec le type de retour `never`, comme `erreur()` en seance 4.
 - **Vérification effectuée (documentation, test, relecture du code)** : lecture de `_stop()` et `_halt()` dans `vendor/flightphp/core/flight/Engine.php` (lignes 758 et 877, seul `_halt()` contient `exit()`), puis `POST /prets/999/retour` : 404 "Pret introuvable." dans la mise en page.
 - **Apprentissage (une phrase, avec vos mots)** : envoyer la reponse ne termine pas le script, apres `Flight::stop()` il faut encore `exit` pour que la methode du controleur ne continue pas.
+
+### Échange n° 3
+
+- **Partie / niveau** : partie 5, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : ~8 min. `matchUrl()` trouve dans `Route.php`, mais le motif `#@([\w]+)(:([^/\(\)]*))?#` du `preg_replace_callback()` reste difficile a lire, en particulier les 3 groupes et `$matches[3]`.
+- **Prompt envoyé** : « dans Route.php de Flight, que fait preg_replace_callback('#@([\w]+)(:([^/\(\)]*))?#', ...) sur le motif /equipements/@id:[0-9]+ ? Que contiennent $matches[1] et $matches[3] ? »
+- **Réponse retenue (résumé)** : groupe 1 : le nom apres `@` (`id`), groupe 2 : `:` suivi du motif (optionnel), groupe 3 : le motif seul (`[0-9]+`), sans `/` ni parentheses. Le callback renvoie un groupe nomme `(?P<id>[0-9]+)`, ou `(?P<id>[^/\?]+)` sans motif.
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA ajoutait que Flight convertit le parametre en entier quand le motif est numerique. Faux : ligne 172 la valeur passe seulement par `urldecode()`, et la partie 2 a montre `string given` pour `int $id`.
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture des lignes 151 a 172 de `Route.php`, puis `curl` sur `/equipements/02` (200, le motif accepte le zero) et `/EQUIPEMENTS/2` (200 a cause du drapeau `i`).
+- **Apprentissage (une phrase, avec vos mots)** : Flight transforme chaque `@nom:motif` en groupe nomme d'une seule regex, et les valeurs capturees restent des chaines.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
