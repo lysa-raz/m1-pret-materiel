@@ -38,7 +38,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 10:57 | 1 | `composer.json` : `"psr-4": {"App\\": "app/"}`, puis `composer dump-autoload` (`App\\` ajoute dans `vendor/composer/autoload_psr4.php` a cote de `flight\\`). `app/autoload.php` supprime, `vendor/autoload.php` inclus dans `public/index.php`, `init.php` et `tests/modeles.php`. `php init.php` OK, `php tests/modeles.php` : 10 `OK`, code 0. Site : `/` 200, `/equipements/999` 404 | Constat : `init.php` est a la racine de `seance-05/`, le chemin `/../vendor/autoload.php` du TP sortirait du projet | `require __DIR__ . '/vendor/autoload.php';` dans `init.php`, `/../` garde dans `public/` et `tests/` |
-| | 2 | | | |
+| 15:05 | 2 | `Flight::start()` dans `public/index.php`, 3 routes Flight dans `config/routes.php` (`@id:[0-9]+`), `afficher()` (2 `Flight::render()`, contenu stocke dans `contenu`) et `erreur()` dans `app/helpers.php`. `AccueilController` et `EquipementController` sans heritage, recherche lue avec `Flight::request()->query->q`. `Router.php`, `Request.php` et `Controller.php` supprimes (`PretController` migre en partie 3, ses routes ne sont pas encore declarees). `/` et `/equipements/2` 200, `/equipements/abc` 404, tests OK | Constat : avec `detail(int $id)`, `/equipements/2` donnait une page 500 sans message, Flight passe `'2'` en chaine et `Dispatcher.php` est en `strict_types=1` | Message lu avec `flight.debug` le temps de l'essai (echange IA n° 1), puis `detail(string $id)` et `(int) $id` dans la methode |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -52,7 +52,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 **Partie 2 : qui crée l'objet contrôleur : votre code ou Flight ? Que se passe-t-il si une méthode de contrôleur déclare un paramètre `int $id` ? Notez le message d'erreur exact et son explication.**
 
-> Réponse :
+> Réponse : Flight. Mon code donne seulement `[EquipementController::class, 'detail']`, c'est `Dispatcher::execute()` qui fait `new $class($this->engine)` (`vendor/flightphp/core/flight/core/Dispatcher.php`, ligne 341), puis appelle la methode avec les parametres de l'URL. Avec `int $id` : page 500, et avec `flight.debug` le message `App\Controllers\EquipementController::detail(): Argument #1 ($id) must be of type int, string given, called in E:\itu\M1\projet\m1-pret-materiel\seance-05\vendor\flightphp\core\flight\core\Dispatcher.php on line 344`. Le parametre capture dans l'URL est la chaine `'2'`, et `Dispatcher.php` commence par `declare(strict_types=1);`, donc php ne convertit pas `'2'` en entier et leve une `TypeError`. En seance 4 mon routeur faisait `array_map('intval', ...)` avant l'appel.
 
 **Partie 4 : quelle conclusion tirez-vous du tableau de comparaison : fonctions prises en charge par le micro-framework, et éléments restant à votre charge ?**
 
@@ -68,10 +68,10 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `GET /` | | |
-| `GET /equipements/2` | | |
-| `GET /equipements/abc` | | |
-| `GET /equipements/999` | | |
+| `GET /` | 200, page d'accueil dans `layout.php` | Oui |
+| `GET /equipements/2` | 200, fiche du PC-014 avec ses prets (apres le passage en `string $id`, 500 avant) | Oui |
+| `GET /equipements/abc` | 404, page par defaut de Flight "404 Not Found" hors mise en page | Oui pour le code, page a gerer en partie 3 |
+| `GET /equipements/999` | 404, "Equipement introuvable." dans la mise en page via `erreur()` | Oui |
 | `POST /prets/nouveau` avec des données invalides | | |
 | `POST /prets/nouveau` avec des données valides (code de redirection) | | |
 | `GET /prets/3/retour` (route déclarée en POST seulement) | | |
@@ -93,13 +93,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 2, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : ~5 min. `/equipements/2` renvoie seulement `<h1>500 Internal Server Error</h1>`, et la console de `php -S` affiche juste `[500]: GET /equipements/2`, aucun message php.
+- **Prompt envoyé** : « avec Flight, /equipements/2 renvoie seulement "500 Internal Server Error" sans message, et la console du serveur affiche juste [500]. Comment voir l'erreur php qui est derriere ? »
+- **Réponse retenue (résumé)** : Flight attrape les exceptions dans `Engine::_error()` et n'affiche le message et la pile d'appels que si `flight.debug` vaut `true` (`Flight::set('flight.debug', true);`). Sinon `flight.log_errors` ecrit le message dans le journal d'erreurs de php.
+- **Réponse rejetée ou modifiée, avec la raison** : l'IA proposait de laisser `flight.debug` a `true` dans `public/index.php`. Pas garde : la page affiche les chemins des fichiers et la pile d'appels, donc active seulement le temps de l'essai puis retire.
+- **Vérification effectuée (documentation, test, relecture du code)** : lecture de `_error()` dans `vendor/flightphp/core/flight/Engine.php` (ligne 718, test de `flight.debug`), puis rechargement de `/equipements/2` : `Argument #1 ($id) must be of type int, string given` affiche.
+- **Apprentissage (une phrase, avec vos mots)** : par defaut Flight cache le detail des erreurs, il faut activer `flight.debug` pour chercher une erreur et le couper ensuite.
 
 ### Échange n° 2
 
@@ -122,6 +122,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
 | `In Factory.php line 656: The openssl extension is required for SSL/TLS protection but is not available. If you can not enable the openssl extension, you can disable this error, at your own risk, by setting the 'disable-tls' option to true.` | Mise en place : `composer require flightphp/core`, la ligne `;extension=openssl` est commentee dans `C:\php\php.ini`, Composer ne peut pas telecharger depuis packagist en HTTPS | `extension=openssl` et `extension=zip` decommentees dans `php.ini`, verifie avec `php -m` | Verifier `php -m` avant d'installer Composer, ne pas utiliser `disable-tls` |
+| `App\Controllers\EquipementController::detail(): Argument #1 ($id) must be of type int, string given, called in E:\itu\M1\projet\m1-pret-materiel\seance-05\vendor\flightphp\core\flight\core\Dispatcher.php on line 344` | Partie 2 : `detail(int $id)` garde de la seance 4, Flight passe le parametre d'URL en chaine et `Dispatcher.php` est en `strict_types=1` (message visible seulement avec `flight.debug`) | `detail(string $id)` puis `$id = (int) $id;` | Parametres d'URL declares en `string` et convertis dans la methode du controleur |
 
 ---
 
