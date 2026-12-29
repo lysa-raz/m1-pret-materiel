@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
 | **Date** | 29/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 2 h 45 (hors pauses) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-05/journal-seance-05.md` |
-| **Dernier commit** | |
+| **Dernier commit** | SEANCE 05 Fin de seance : auto-evaluation, bilan, liste de controle |
 | **Système et version de Composer et PHP** | Windows 11 Home, Composer 2.10.3, PHP 8.3.38 (`openssl`, `zip` et `pdo_sqlite` actives) |
 
 ---
@@ -161,60 +161,87 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Apport de Composer à un projet PHP**
 
-> 
+> Il installe les bibliotheques avec leurs versions (`composer require flightphp/core`), les note dans `composer.json` et `composer.lock`, et genere `vendor/autoload.php` qui charge aussi mes classes avec la regle PSR-4 (`App\` vers `app/`). Plus de chargeur maison ni de `require` a la main.
 
 **2. Pourquoi versionner `composer.lock` mais pas `vendor/` ?**
 
-> 
+> `vendor/` se reconstruit avec `composer install`, c'est du code tiers lourd qui n'a pas a etre dans le depot. `composer.lock` garde les versions exactes (`v3.19.6`), donc `composer install` remet les memes sur une autre machine (verifie sur un clone du depot).
 
 **3. Comment Flight associe-t-il une route à une méthode de contrôleur ?**
 
-> 
+> `Flight::route('GET /equipements/@id:[0-9]+', [EquipementController::class, 'detail'])` enregistre la methode HTTP, le motif et le callback. A la requete, `Route::matchUrl()` transforme le motif en regex, puis le `Dispatcher` fait `new EquipementController(...)` et appelle `detail()` avec les parametres captures, en chaines.
 
 **4. Un comportement de Flight qui a différé de votre routeur de la séance 4**
 
-> 
+> La redirection est en 303 au lieu de 302. Aussi : `/EQUIPEMENTS/2` repond 200 (regex avec le drapeau `i`, 404 en seance 4), et `HEAD` est accepte sur les routes GET.
 
 **5. Deux éléments que Flight ne fournit pas et que l'application doit toujours écrire**
 
-> 
+> Les modeles avec le SQL et la validation (`Equipement`, `Pret::valider()`), et les gabarits avec l'echappement `e()`. Aussi la conversion des parametres d'URL en entiers.
 
 **6. Une raison d'utiliser un micro-framework et une raison de s'en passer**
 
-> 
+> Pour : routeur, requete, reponse, redirection, 404 et 405 deja faits et testes, environ 80 lignes en moins dans ce projet. Contre : des comportements caches (`Flight::stop()` sans `exit`, parametres en chaine, casse ignoree) qu'il faut decouvrir en lisant le code source, et une dependance de plus a maintenir.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : Composer et PSR-4 : `composer.json` decrit, `composer.lock` fige les versions, `vendor/autoload.php` charge tout, y compris `App\`.
+- **Une notion encore floue** : le conteneur d'injection du defi D (`Flight::registerContainerHandler`) et la difference entre `Flight::map()` et `Flight::register()`.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `vendor/flightphp/core/flight/net/Route.php`, ligne 149, `str_replace([')', '/*'], [')?', '(/?|/.*?)'], $pattern_utf_chars_encoded);` : a quoi servent les `)?` pour les parties optionnelles d'une route.
+- **Part du travail assistée par l'IA** (estimation en %) : 15 %
 - **Résultat de l'installation de Docker (pour la séance 6)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 6** :
+  1. `docker --version` : `Docker version 27.5.1, build 9f9e405`
+  2. `docker run hello-world` :
+  Unable to find image 'hello-world:latest' locally
+  latest: Pulling from library/hello-world
+  4f55086f7dd0: Download complete
+  Digest: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
+  Status: Downloaded newer image for hello-world:latest
+
+  Hello from Docker!
+  This message shows that your installation appears to be working correctly.
+
+  To generate this message, Docker took the following steps:
+  1. The Docker client contacted the Docker daemon.
+  2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+      (amd64)
+  3. The Docker daemon created a new container from that image which runs the
+      executable that produces the output you are currently reading.
+  4. The Docker daemon streamed that output to the Docker client, which sent it
+      to your terminal.
+
+  To try something more ambitious, you can run an Ubuntu container with:
+  $ docker run -it ubuntu bash
+
+  Share images, automate workflows, and more with a free Docker ID:
+  https://hub.docker.com/
+
+  For more examples and ideas, visit:
+  https://docs.docker.com/get-started/
+     
+  3. Systeme : Windows 11 Home, version 10.0.26200
+- **Question à poser en début de séance 6** : faut-il lancer `composer install` dans le conteneur ou sur la machine, et comment garder `data/pret.sqlite` entre deux lancements du conteneur ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Utiliser Composer (`require`, `install`, `dump-autoload`) | ☐ | ☐ | ☐ | ☐ |
-| Déclarer des routes avec contraintes | ☐ | ☐ | ☐ | ☐ |
-| Lire et produire une requête et une réponse HTTP avec un framework | ☐ | ☐ | ☐ | ☐ |
-| Lire le code source d'une bibliothèque | ☐ | ☐ | ☐ | ☐ |
-| Comparer code maison et framework | ☐ | ☐ | ☐ | ☐ |
+| Utiliser Composer (`require`, `install`, `dump-autoload`) | ☐ | ☐ | ☒ | ☐ |
+| Déclarer des routes avec contraintes | ☐ | ☐ | ☒ | ☐ |
+| Lire et produire une requête et une réponse HTTP avec un framework | ☐ | ☐ | ☒ | ☐ |
+| Lire le code source d'une bibliothèque | ☐ | ☐ | ☒ | ☐ |
+| Comparer code maison et framework | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `composer install`, `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
-- [ ] `composer.json` et `composer.lock` versionnés, `vendor/` ignoré
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-05/` du dépôt public
-- [ ] Captures dans `journal/seance-05/captures/`
-- [ ] Sources placées dans `seance-05/`, commits poussés
-- [ ] Tag `seance-05` créé et poussé
+- [x] `composer install`, `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
+- [x] `composer.json` et `composer.lock` versionnés, `vendor/` ignoré
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-05/` du dépôt public
+- [x] Captures dans `journal/seance-05/captures/`
+- [x] Sources placées dans `seance-05/`, commits poussés
+- [x] Tag `seance-05` créé et poussé
