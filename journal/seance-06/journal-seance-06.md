@@ -4,11 +4,11 @@
 |---|---|
 | **Numéro ETU** | ETU003222 |
 | **Nom et prénom** | RAZAKAMBOLY Manjaka Lysa |
-| **Date** | 30/12/2026 |
-| **Durée réelle** | |
+| **Date** | 30/12/2026 - 01/01/2027 |
+| **Durée réelle** | environ 3 h 30 (hors pauses et pannes de Docker) |
 | **Dépôt public** | https://github.com/lysa-raz/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-06/journal-seance-06.md` |
-| **Dernier commit** | |
+| **Dernier commit** | SEANCE 06 Fin de seance : auto-evaluation, bilan, liste de controle |
 | **Système et version de Docker** | Windows 11 Home, version 10.0.26200, Docker 27.5.1 |
 
 ---
@@ -168,60 +168,60 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Différence entre une image et un conteneur**
 
-> 
+> Image : modele en lecture seule fait de couches (`pret-materiel`, 775MB), construit avec `docker build`. Conteneur : une instance lancee depuis l'image avec `docker run` ou `docker compose up`, avec sa propre couche en ecriture. Plusieurs conteneurs peuvent partir de la meme image, et `docker compose down` supprime le conteneur mais pas l'image.
 
 **2. Rôle d'un volume et exemple de donnée à y placer**
 
-> 
+> Garder des donnees quand le conteneur est supprime. Le volume nomme `donnees` est monte sur `/var/www/html/data` pour `pret.sqlite` : les prets restent apres `docker compose down` et partent avec `docker compose down -v` (experience A).
 
 **3. Pourquoi l'ordre des instructions d'un `Dockerfile` influence-t-il la durée de construction ?**
 
-> 
+> Chaque instruction cree une couche en cache, et des qu'une couche change toutes les suivantes sont refaites. Les instructions stables (`apt-get`, `composer install`) sont avant `COPY . .` : changer une vue refait 4 couches (8 s), changer `composer.json` refait aussi `composer install` (14 s).
 
 **4. Pourquoi lire la configuration dans les variables d'environnement ?**
 
-> 
+> Le meme code et la meme image servent partout, seule la valeur change : `DB_FILE` dans `docker-compose.yml`, valeur par defaut sans Docker. Pas de chemin ni de mot de passe d'une machine dans les fichiers versionnes, et pas besoin de reconstruire l'image pour changer la configuration.
 
 **5. À quoi sert un fichier `.dockerignore` ?**
 
-> 
+> Il exclut des fichiers du contexte envoye a `docker build`, donc de `COPY . .` : `.git`, `vendor` (refait par `composer install` dans l'image), les bases `data/*.sqlite` (sinon la base de la machine partirait dans l'image), `Dockerfile` et `docker-compose*.yml`. Image plus legere et construction plus rapide.
 
 **6. Un avantage et une limite de Docker pour un projet d'étudiant**
 
-> 
+> Avantage : l'application tourne pareil sur toutes les machines, avec la meme version de php et ses extensions, sans installer php ni Composer (le php 8.2 de XAMPP sur la machine ne gene pas). Limite : Docker Desktop est lourd (WSL, images de plus de 700MB) et peut bloquer, 2 pannes pendant cette seance, et le premier telechargement des images demande un bon reseau.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : les volumes : le conteneur peut etre supprime, la base reste dans `seance-06_donnees` tant qu'on ne fait pas `down -v`.
+- **Une notion encore floue** : la construction en deux etapes (multi-stage, defi A) et comment ne garder que `vendor/` dans l'image finale sans Composer ni Git.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : `seance-06/Dockerfile`, ligne 4, `RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf` : les options `-ri` et les `!` a la place des `/`.
+- **Part du travail assistée par l'IA** (estimation en %) : 25 %
 - **Trois différences imaginées entre SQLite et un serveur de base de données (pour la séance 7)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 7** :
+  1. SQLite est un simple fichier lu directement par php avec PDO, un serveur (PostgreSQL) est un programme a part auquel on se connecte avec une adresse, un port, un utilisateur et un mot de passe.
+  2. Un serveur gere mieux plusieurs utilisateurs qui ecrivent en meme temps, SQLite bloque tout le fichier pendant une ecriture.
+  3. Avec Docker, le serveur serait un 2eme service dans `docker-compose.yml` avec son propre volume, alors que la base SQLite est dans le volume de l'application.
+- **Question à poser en début de séance 7** : comment le service `web` trouve-t-il le serveur de base de donnees dans Docker Compose (le nom du service sert-il d'adresse ?), et comment passer son mot de passe sans l'ecrire dans les fichiers versionnes ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Lancer et arrêter un conteneur | ☐ | ☐ | ☐ | ☐ |
-| Lire un `Dockerfile` | ☐ | ☐ | ☐ | ☐ |
-| Écrire un fichier Docker Compose | ☐ | ☐ | ☐ | ☐ |
-| Utiliser un volume pour conserver des données | ☐ | ☐ | ☐ | ☐ |
-| Configurer une application par variables d'environnement | ☐ | ☐ | ☐ | ☐ |
+| Lancer et arrêter un conteneur | ☐ | ☐ | ☒ | ☐ |
+| Lire un `Dockerfile` | ☐ | ☐ | ☒ | ☐ |
+| Écrire un fichier Docker Compose | ☐ | ☐ | ☒ | ☐ |
+| Utiliser un volume pour conserver des données | ☐ | ☐ | ☒ | ☐ |
+| Configurer une application par variables d'environnement | ☐ | ☐ | ☒ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `docker compose up --build` démarre l'application sur `http://localhost:8080`
-- [ ] Données conservées après `docker compose down`, supprimées par `docker compose down -v`
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-06/` du dépôt public
-- [ ] Captures dans `journal/seance-06/captures/`
-- [ ] Sources placées dans `seance-06/`, commits poussés
-- [ ] Tag `seance-06` créé et poussé
+- [x] `docker compose up --build` démarre l'application sur `http://localhost:8080`
+- [x] Données conservées après `docker compose down`, supprimées par `docker compose down -v`
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-06/` du dépôt public
+- [x] Captures dans `journal/seance-06/captures/`
+- [x] Sources placées dans `seance-06/`, commits poussés
+- [x] Tag `seance-06` créé et poussé
