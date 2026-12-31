@@ -59,7 +59,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 20:50 | 1 | `hello-world`, `php -v` (8.3.38), `php -m` (`pdo_sqlite` et `sqlite3` presents), `docker images` (`php:8.3-cli` 743MB, `composer:2` 317MB), `docker ps -a`. Dans `seance-06/` avec `${PWD}` : `composer:2 install` installe `flightphp/core` v3.19.6, `php tests/modeles.php` : 10 `OK`, code 0 | Docker Desktop bloque la veille et en debut de seance (section 6), telechargement des images tres lent la veille. Constat : les conteneurs lances avec `--rm` ne sont pas dans `docker ps -a`, un ancien `hello-world` lance sans `--rm` y est encore | WSL et Docker redemarres, Resource Saver desactive (echange IA n° 1), images telechargees une par une |
 | 22:05 | 2 | `docker/apache.conf` et `docker/entrypoint.sh` crees sans modification, `Dockerfile` complete (`php`, `public`, `application`, `install`, `80`, `entrypoint.sh`), `.dockerignore` avec `.git`, `vendor`, `data/*.sqlite`, `Dockerfile` et `docker-compose*.yml`. `docker build -t pret-materiel .` : 38 s, image de 775MB. `docker run --rm -p 8080:80 pret-materiel` : "Première exécution : création de la base" puis "Base créée : 4 équipements" dans les logs, `/`, `/equipements/2`, `/prets/nouveau` 200, `/equipements/999` 404 | Constat : sous Apache, `/n-importe-quoi` et `/equipements/abc` affichent "Page introuvable." avec le code 200 (404 avec `php -S`). Constat : avec `core.autocrlf=true`, Git peut passer `entrypoint.sh` en CRLF | `http_response_code($code);` au debut de `erreur()` dans `app/helpers.php` (section 6). `*.sh text eol=lf` dans `.gitattributes` (echange IA n° 2) |
 | 22:40 | 3 | `docker-compose.yml` : service `web` (`build: .`, `"8080:80"`, `DB_FILE: /var/www/html/data/pret.sqlite`), volume nomme `donnees` monte sur `/var/www/html/data`. `config/config.php` : `getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite'`, dans le `if (!defined('DB_FILE'))` garde pour `tests/modeles.php`. `docker compose up --build` : volume `seance-06_donnees` cree, base creee, pret "Test Docker" sur l'equipement 1 (303 vers `/equipements/1`). `docker compose down` puis `docker compose up` : pret toujours present. `php -S localhost:8000 -t public` et `php tests/modeles.php` OK sur la machine | Constat : sans Docker, l'application utilise `seance-06/data/pret.sqlite` de la machine, le pret "Test Docker" n'y est pas, les deux bases sont separees | `DB_FILE` non definie sur la machine, `getenv()` renvoie `false` et la valeur par defaut de la seance 5 est utilisee |
-| | 4 | | | |
+| 23:25 | 4 | Experience A. Avec le volume : pret "Essai A1" cree, `docker compose down`, `docker compose up -d` : "Essai A1" et "Test Docker" presents, pas de creation dans les logs. `docker compose down -v` : "Volume seance-06_donnees Removed", au `up -d` le volume est recree, "Première exécution : création de la base", plus aucun pret. Sans volume (lignes `volumes` en commentaire) : pret "Essai A3" cree, disparu apres `down` et `up -d`, base recreee. Volume retabli, `docker volume inspect seance-06_donnees` | Constat : avec les lignes en commentaire, le volume `seance-06_donnees` existe encore mais n'est plus monte (`docker inspect` : `"Mounts": []`), la base est dans le conteneur et part avec lui | Volume retabli, au `up -d` suivant la base du volume est reprise sans recreation |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -83,7 +83,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
 
-> Réponse :
+> Réponse : `docker volume inspect seance-06_donnees` donne `"Mountpoint": "/var/lib/docker/volumes/seance-06_donnees/_data"`. Ce chemin est dans la machine Linux de Docker Desktop (WSL), pas sur `E:`. Sous Windows il est visible dans `\\wsl.localhost\docker-desktop\mnt\docker-desktop-disk\data\docker\volumes\seance-06_donnees\_data`, avec `pret.sqlite` dedans. Meritent un volume les donnees creees en utilisant l'application : la base `data/pret.sqlite` avec les equipements et les prets. Le code, `vendor/` et la configuration n'en ont pas besoin, ils sont dans l'image ou dans `docker-compose.yml`.
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
@@ -99,7 +99,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | Logs du premier démarrage : création de la base | "Première exécution : création de la base" puis "Base créée : 4 équipements" | Oui |
 | Logs d'un second démarrage : pas de recréation | seulement les lignes d'Apache (`AH00163`, `AH00094`), pas de "Première exécution" | Oui |
 | Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | pret "Test Docker" toujours affiche sur `/equipements/1` | Oui |
-| `docker compose down -v` puis `docker compose up` : état de la base | | |
+| `docker compose down -v` puis `docker compose up` : état de la base | volume supprime puis recree vide, "Première exécution : création de la base", 4 equipements et aucun pret | Oui |
 | Application lancée sans Docker (`php -S localhost:8000 -t public`) | `/` et `/equipements/1` 200, `/n-importe-quoi` 404, avec la base `data/pret.sqlite` de la machine | Oui |
 | `php tests/modeles.php` sur la machine hôte | 10 `OK`, "Toutes les verifications sont reussies." | Oui |
 
@@ -107,7 +107,8 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 ## 4. Expériences A et B (parties 4 et 5)
 
-- **Expérience A : résultat avec volume, avec `down -v`, sans volume** :
+- **Expérience A : résultat avec volume, avec `down -v`, sans volume** : avec volume, les prets "Test Docker" et "Essai A1" sont toujours la apres `down` et `up -d`, pas de creation dans les logs. Avec `down -v`, le volume est supprime puis recree vide au `up -d`, l'entree affiche "Première exécution : création de la base" et "Base créée : 4 équipements", plus aucun pret. Sans volume, "Essai A3" disparait apres `down` et `up -d`, la base est recreee a chaque nouveau conteneur.
+
 - **Expérience B : durée de la 2e construction sans modification** :
 - **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :
 - **Expérience B : taille de l'image et couche la plus lourde** :
