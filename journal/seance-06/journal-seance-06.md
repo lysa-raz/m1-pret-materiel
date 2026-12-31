@@ -60,7 +60,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 22:05 | 2 | `docker/apache.conf` et `docker/entrypoint.sh` crees sans modification, `Dockerfile` complete (`php`, `public`, `application`, `install`, `80`, `entrypoint.sh`), `.dockerignore` avec `.git`, `vendor`, `data/*.sqlite`, `Dockerfile` et `docker-compose*.yml`. `docker build -t pret-materiel .` : 38 s, image de 775MB. `docker run --rm -p 8080:80 pret-materiel` : "Première exécution : création de la base" puis "Base créée : 4 équipements" dans les logs, `/`, `/equipements/2`, `/prets/nouveau` 200, `/equipements/999` 404 | Constat : sous Apache, `/n-importe-quoi` et `/equipements/abc` affichent "Page introuvable." avec le code 200 (404 avec `php -S`). Constat : avec `core.autocrlf=true`, Git peut passer `entrypoint.sh` en CRLF | `http_response_code($code);` au debut de `erreur()` dans `app/helpers.php` (section 6). `*.sh text eol=lf` dans `.gitattributes` (echange IA n° 2) |
 | 22:40 | 3 | `docker-compose.yml` : service `web` (`build: .`, `"8080:80"`, `DB_FILE: /var/www/html/data/pret.sqlite`), volume nomme `donnees` monte sur `/var/www/html/data`. `config/config.php` : `getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite'`, dans le `if (!defined('DB_FILE'))` garde pour `tests/modeles.php`. `docker compose up --build` : volume `seance-06_donnees` cree, base creee, pret "Test Docker" sur l'equipement 1 (303 vers `/equipements/1`). `docker compose down` puis `docker compose up` : pret toujours present. `php -S localhost:8000 -t public` et `php tests/modeles.php` OK sur la machine | Constat : sans Docker, l'application utilise `seance-06/data/pret.sqlite` de la machine, le pret "Test Docker" n'y est pas, les deux bases sont separees | `DB_FILE` non definie sur la machine, `getenv()` renvoie `false` et la valeur par defaut de la seance 5 est utilisee |
 | 23:25 | 4 | Experience A. Avec le volume : pret "Essai A1" cree, `docker compose down`, `docker compose up -d` : "Essai A1" et "Test Docker" presents, pas de creation dans les logs. `docker compose down -v` : "Volume seance-06_donnees Removed", au `up -d` le volume est recree, "Première exécution : création de la base", plus aucun pret. Sans volume (lignes `volumes` en commentaire) : pret "Essai A3" cree, disparu apres `down` et `up -d`, base recreee. Volume retabli, `docker volume inspect seance-06_donnees` | Constat : avec les lignes en commentaire, le volume `seance-06_donnees` existe encore mais n'est plus monte (`docker inspect` : `"Mounts": []`), la base est dans le conteneur et part avec lui | Volume retabli, au `up -d` suivant la base du volume est reprise sans recreation |
-| | 5 | | | |
+| 00:05 | 5 | Experience B : 2 `docker build -t pret-materiel .` de suite sans modification (8 s puis 4 s, 13 couches `CACHED`). `<h1>` de `app/Views/accueil.php` modifie : couches 10 a 13 refaites, 8 s. `"description"` ajoute dans `composer.json` : couches 8 a 13 refaites, `composer install` retelecharge `flightphp/core`, 14 s. `docker history pret-materiel` et `docker images` : 775MB. `accueil.php` et `composer.json` remis comme avant apres les mesures | Constat : `COPY docker/entrypoint.sh` et `chmod` sont refaits a chaque changement de code alors que le script ne change pas, ils sont apres `COPY . .` | Laisse tel quel, ces 2 couches prennent moins d'une seconde |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -87,7 +87,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
-> Réponse :
+> Réponse : chaque modification de code change la couche `COPY . .`, et toutes les couches qui suivent sont refaites. `composer install` serait donc relance a chaque changement d'une vue, avec le telechargement de `flightphp/core` depuis Internet : environ 14 s au lieu de 8 s ici, comme apres la modification de `composer.json`, et un echec de construction si le reseau coupe. En copiant d'abord `composer.json` et `composer.lock`, `composer install` n'est refait que quand les dependances changent.
 
 ---
 
@@ -109,9 +109,9 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 - **Expérience A : résultat avec volume, avec `down -v`, sans volume** : avec volume, les prets "Test Docker" et "Essai A1" sont toujours la apres `down` et `up -d`, pas de creation dans les logs. Avec `down -v`, le volume est supprime puis recree vide au `up -d`, l'entree affiche "Première exécution : création de la base" et "Base créée : 4 équipements", plus aucun pret. Sans volume, "Essai A3" disparait apres `down` et `up -d`, la base est recreee a chaque nouveau conteneur.
 
-- **Expérience B : durée de la 2e construction sans modification** :
-- **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :
-- **Expérience B : taille de l'image et couche la plus lourde** :
+- **Expérience B : durée de la 2e construction sans modification** : 8 s pour la 1ere (deja tout en cache depuis `docker compose up --build`), 4 s pour la 2eme, les 13 couches `CACHED`. 38 s pour la toute premiere construction en partie 2.
+- **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** : apres le `<h1>` de `accueil.php` : couches 1 a 9 `CACHED`, refaites a partir de `COPY . .` (10 a 13 : `COPY . .`, `composer dump-autoload`, `COPY docker/entrypoint.sh`, `chmod`), 8 s. Apres `composer.json` : refaites a partir de `COPY composer.json composer.lock ./` (8 a 13), `composer install` 5.5 s avec "Downloading flightphp/core (v3.19.6)", 14 s.
+- **Expérience B : taille de l'image et couche la plus lourde** : `pret-materiel` 775MB, dont 713MB pour `php:8.3-apache`. Couche la plus lourde : 365MB, le `apt-get install` de l'image `php` (bibliotheques pour compiler php). Plus lourde de mes couches : 38MB, `apt-get install git unzip`, puis Composer 3.86MB et `composer install` 492kB.
 
 ---
 
