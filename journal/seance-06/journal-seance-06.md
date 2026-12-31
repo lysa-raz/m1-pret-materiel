@@ -58,7 +58,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 |---|---|---|---|---|
 | 20:50 | 1 | `hello-world`, `php -v` (8.3.38), `php -m` (`pdo_sqlite` et `sqlite3` presents), `docker images` (`php:8.3-cli` 743MB, `composer:2` 317MB), `docker ps -a`. Dans `seance-06/` avec `${PWD}` : `composer:2 install` installe `flightphp/core` v3.19.6, `php tests/modeles.php` : 10 `OK`, code 0 | Docker Desktop bloque la veille et en debut de seance (section 6), telechargement des images tres lent la veille. Constat : les conteneurs lances avec `--rm` ne sont pas dans `docker ps -a`, un ancien `hello-world` lance sans `--rm` y est encore | WSL et Docker redemarres, Resource Saver desactive (echange IA n° 1), images telechargees une par une |
 | 22:05 | 2 | `docker/apache.conf` et `docker/entrypoint.sh` crees sans modification, `Dockerfile` complete (`php`, `public`, `application`, `install`, `80`, `entrypoint.sh`), `.dockerignore` avec `.git`, `vendor`, `data/*.sqlite`, `Dockerfile` et `docker-compose*.yml`. `docker build -t pret-materiel .` : 38 s, image de 775MB. `docker run --rm -p 8080:80 pret-materiel` : "Première exécution : création de la base" puis "Base créée : 4 équipements" dans les logs, `/`, `/equipements/2`, `/prets/nouveau` 200, `/equipements/999` 404 | Constat : sous Apache, `/n-importe-quoi` et `/equipements/abc` affichent "Page introuvable." avec le code 200 (404 avec `php -S`). Constat : avec `core.autocrlf=true`, Git peut passer `entrypoint.sh` en CRLF | `http_response_code($code);` au debut de `erreur()` dans `app/helpers.php` (section 6). `*.sh text eol=lf` dans `.gitattributes` (echange IA n° 2) |
-| | 3 | | | |
+| 22:40 | 3 | `docker-compose.yml` : service `web` (`build: .`, `"8080:80"`, `DB_FILE: /var/www/html/data/pret.sqlite`), volume nomme `donnees` monte sur `/var/www/html/data`. `config/config.php` : `getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite'`, dans le `if (!defined('DB_FILE'))` garde pour `tests/modeles.php`. `docker compose up --build` : volume `seance-06_donnees` cree, base creee, pret "Test Docker" sur l'equipement 1 (303 vers `/equipements/1`). `docker compose down` puis `docker compose up` : pret toujours present. `php -S localhost:8000 -t public` et `php tests/modeles.php` OK sur la machine | Constat : sans Docker, l'application utilise `seance-06/data/pret.sqlite` de la machine, le pret "Test Docker" n'y est pas, les deux bases sont separees | `DB_FILE` non definie sur la machine, `getenv()` renvoie `false` et la valeur par defaut de la seance 5 est utilisee |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -79,7 +79,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
-> Réponse :
+> Réponse : le meme code tourne sur la machine et dans le conteneur, seul l'environnement change : `DB_FILE` vaut `/var/www/html/data/pret.sqlite` dans `docker-compose.yml`, et sans la variable on garde `data/pret.sqlite`. On change la configuration sans toucher au code ni reconstruire l'image, et rien de propre a une machine (chemin, mot de passe) n'est ecrit dans les fichiers versionnes. `docker compose down` arrete et supprime le conteneur et le reseau `seance-06_default` mais garde le volume `seance-06_donnees` (toujours dans `docker volume ls`), donc le pret reste. `docker compose down -v` supprime aussi les volumes nommes : la base est perdue et recreee au demarrage suivant.
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
 
@@ -95,13 +95,13 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `docker compose up --build` : application accessible sur `http://localhost:8080` | | |
-| Logs du premier démarrage : création de la base | | |
-| Logs d'un second démarrage : pas de recréation | | |
-| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | | |
+| `docker compose up --build` : application accessible sur `http://localhost:8080` | `/`, `/equipements`, `/equipements/2` 200, `/n-importe-quoi` 404 | Oui |
+| Logs du premier démarrage : création de la base | "Première exécution : création de la base" puis "Base créée : 4 équipements" | Oui |
+| Logs d'un second démarrage : pas de recréation | seulement les lignes d'Apache (`AH00163`, `AH00094`), pas de "Première exécution" | Oui |
+| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | pret "Test Docker" toujours affiche sur `/equipements/1` | Oui |
 | `docker compose down -v` puis `docker compose up` : état de la base | | |
-| Application lancée sans Docker (`php -S localhost:8000 -t public`) | | |
-| `php tests/modeles.php` sur la machine hôte | | |
+| Application lancée sans Docker (`php -S localhost:8000 -t public`) | `/` et `/equipements/1` 200, `/n-importe-quoi` 404, avec la base `data/pret.sqlite` de la machine | Oui |
+| `php tests/modeles.php` sur la machine hôte | 10 `OK`, "Toutes les verifications sont reussies." | Oui |
 
 ---
 
