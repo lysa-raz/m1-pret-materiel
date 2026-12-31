@@ -29,29 +29,26 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 - `docker --version` : `Docker version 27.5.1, build 9f9e405`
 - `docker run hello-world` :
+  Hello from Docker!
+  This message shows that your installation appears to be working correctly.
 
-```
-Hello from Docker!
-This message shows that your installation appears to be working correctly.
+  To generate this message, Docker took the following steps:
+   1. The Docker client contacted the Docker daemon.
+   2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+      (amd64)
+   3. The Docker daemon created a new container from that image which runs the
+      executable that produces the output you are currently reading.
+   4. The Docker daemon streamed that output to the Docker client, which sent it
+      to your terminal.
 
-To generate this message, Docker took the following steps:
- 1. The Docker client contacted the Docker daemon.
- 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
-    (amd64)
- 3. The Docker daemon created a new container from that image which runs the
-    executable that produces the output you are currently reading.
- 4. The Docker daemon streamed that output to the Docker client, which sent it
-    to your terminal.
+  To try something more ambitious, you can run an Ubuntu container with:
+   $ docker run -it ubuntu bash
 
-To try something more ambitious, you can run an Ubuntu container with:
- $ docker run -it ubuntu bash
+  Share images, automate workflows, and more with a free Docker ID:
+   https://hub.docker.com/
 
-Share images, automate workflows, and more with a free Docker ID:
- https://hub.docker.com/
-
-For more examples and ideas, visit:
- https://docs.docker.com/get-started/
-```
+  For more examples and ideas, visit:
+   https://docs.docker.com/get-started/
 
 ---
 
@@ -59,7 +56,7 @@ For more examples and ideas, visit:
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| 20:50 | 1 | `hello-world`, `php -v` (8.3.38), `php -m` (`pdo_sqlite` et `sqlite3` presents), `docker images` (`php:8.3-cli` 743MB, `composer:2` 317MB), `docker ps -a`. Dans `seance-06/` avec `${PWD}` : `composer:2 install` installe `flightphp/core` v3.19.6, `php tests/modeles.php` : 10 `OK`, code 0 | Docker Desktop bloque la veille et en debut de seance (section 6), telechargement des images tres lent la veille. Constat : les conteneurs lances avec `--rm` ne sont pas dans `docker ps -a`, un ancien `hello-world` lance sans `--rm` y est encore | WSL et Docker redemarres, Resource Saver desactive (echange IA n° 1), images telechargees une par une |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -70,7 +67,7 @@ For more examples and ideas, visit:
 
 **Partie 1 : que signifie l'option `--rm` ? Que fait l'option `-v` ? Pourquoi la version de PHP du conteneur peut-elle différer de celle de votre machine sans que cela pose problème ?**
 
-> Réponse :
+> Réponse : `--rm` supprime le conteneur des qu'il se termine, l'image reste. `-v "${PWD}:/app"` monte le dossier courant de la machine dans `/app` du conteneur : le conteneur lit les fichiers du projet et ce qu'il ecrit (`vendor/`) reste sur la machine. `-w /app` fait de ce dossier le dossier de travail. Le conteneur utilise le php de son image avec ses propres extensions, isole de celui de la machine : ici 8.3.38 dans le conteneur et 8.2.12 (XAMPP) en premier dans le PATH de Windows, sans conflit. Il faut seulement que la version de l'image convienne a l'application.
 
 **Partie 2 : pourquoi copier `composer.json` et `composer.lock` avant le reste du code ? Que se passe-t-il à la deuxième construction sans modification ? Pourquoi Apache sert-il `public/` et pas la racine du projet ?**
 
@@ -119,13 +116,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 1, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : ~5 min. Toutes les commandes `docker` renvoient `Internal Server Error`, Docker Desktop relance deux fois, la fenetre "Unexpected WSL error" s'affiche les deux fois.
+- **Prompt envoyé** : « Docker desktop affiche "Unexpected WSL error : running WSL command wsl.exe -l -v --all: context deadline exceeded", ca a fait ca 2 fois, que faire ? » avec la capture de la fenetre
+- **Réponse retenue (résumé)** : la lecture de `com.docker.backend.exe.log` montre que la mise en pause automatique (Resource Saver) echoue et fige le moteur. Il faut redemarrer WSL ou le PC, puis desactiver Resource Saver.
+- **Réponse rejetée ou modifiée, avec la raison** : la premiere proposition, redemarrer seulement Docker Desktop, n'a pas suffi : la panne est revenue le lendemain. `wsl --shutdown` est reste bloque aussi, d'ou le redemarrage du PC.
+- **Vérification effectuée (documentation, test, relecture du code)** : `wsl -l -v` et `docker version` repondent, `docker run --rm hello-world` OK, `"UseResourceSaver": false` dans `settings-store.json`.
+- **Apprentissage (une phrase, avec vos mots)** : Docker Desktop fait tourner son moteur dans WSL, donc si WSL est bloque aucune commande `docker` ne marche, meme si la fenetre est ouverte.
 
 ### Échange n° 2
 
@@ -147,7 +144,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| `docker: request returned Internal Server Error for API route and version http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/_ping, check if the server supports the requested API version.` | Partie 1 : Docker Desktop se met en pause apres quelques minutes sans activite (Resource Saver) et la pause echoue, le moteur ne repond plus. Dans `com.docker.backend.exe.log` : `pausing VM: Post "http://ipc/pause": context deadline exceeded` | PC et Docker Desktop redemarres, Resource Saver desactive dans Settings > Resources | Laisser Resource Saver desactive, lancer `docker run --rm hello-world` avant de commencer |
+| `running WSL command wsl.exe C:\WINDOWS\System32\wsl.exe -l -v --all: context deadline exceeded` | Partie 1 : au redemarrage de Docker Desktop, WSL ne repond plus non plus, `wsl --shutdown` reste bloque | Redemarrage du PC, puis `wsl -l -v` repond | Verifier `wsl -l -v` avant de relancer Docker Desktop |
 
 ---
 
