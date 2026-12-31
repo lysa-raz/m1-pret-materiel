@@ -57,7 +57,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 20:50 | 1 | `hello-world`, `php -v` (8.3.38), `php -m` (`pdo_sqlite` et `sqlite3` presents), `docker images` (`php:8.3-cli` 743MB, `composer:2` 317MB), `docker ps -a`. Dans `seance-06/` avec `${PWD}` : `composer:2 install` installe `flightphp/core` v3.19.6, `php tests/modeles.php` : 10 `OK`, code 0 | Docker Desktop bloque la veille et en debut de seance (section 6), telechargement des images tres lent la veille. Constat : les conteneurs lances avec `--rm` ne sont pas dans `docker ps -a`, un ancien `hello-world` lance sans `--rm` y est encore | WSL et Docker redemarres, Resource Saver desactive (echange IA n° 1), images telechargees une par une |
-| | 2 | | | |
+| 22:05 | 2 | `docker/apache.conf` et `docker/entrypoint.sh` crees sans modification, `Dockerfile` complete (`php`, `public`, `application`, `install`, `80`, `entrypoint.sh`), `.dockerignore` avec `.git`, `vendor`, `data/*.sqlite`, `Dockerfile` et `docker-compose*.yml`. `docker build -t pret-materiel .` : 38 s, image de 775MB. `docker run --rm -p 8080:80 pret-materiel` : "Première exécution : création de la base" puis "Base créée : 4 équipements" dans les logs, `/`, `/equipements/2`, `/prets/nouveau` 200, `/equipements/999` 404 | Constat : sous Apache, `/n-importe-quoi` et `/equipements/abc` affichent "Page introuvable." avec le code 200 (404 avec `php -S`). Constat : avec `core.autocrlf=true`, Git peut passer `entrypoint.sh` en CRLF | `http_response_code($code);` au debut de `erreur()` dans `app/helpers.php` (section 6). `*.sh text eol=lf` dans `.gitattributes` (echange IA n° 2) |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -71,7 +71,11 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 2 : pourquoi copier `composer.json` et `composer.lock` avant le reste du code ? Que se passe-t-il à la deuxième construction sans modification ? Pourquoi Apache sert-il `public/` et pas la racine du projet ?**
 
-> Réponse :
+> Réponse : `composer install` ne depend que de `composer.json` et `composer.lock`. Copies avant le code, la couche de `composer install` reste en cache tant qu'ils ne changent pas, meme quand le code change. A la 2eme construction sans modification, toutes les etapes sont `CACHED` : 2 s au lieu de 38 s. Apache sert `public/` car seuls `index.php`, `css/` et `js/` doivent etre accessibles depuis le navigateur. Avec la racine, on pourrait demander `config/`, `data/pret.sqlite`, `composer.json` ou `init.php`.
+>
+> `docker/apache.conf` : `<Directory /var/www/html/public>` applique les regles au dossier `public/` du conteneur. `AllowOverride None` ignore les fichiers `.htaccess`. `Require all granted` autorise l'acces a tout le monde. `FallbackResource /index.php` envoie a `index.php` toute adresse qui ne correspond a aucun fichier, c'est ce qui fait passer `/equipements/2` par Flight. `</Directory>` ferme le bloc.
+>
+> `docker/entrypoint.sh` : `#!/bin/sh` fait executer le script par `sh`. `set -e` arrete le script a la premiere commande en erreur. `cd /var/www/html` se place dans le projet. `if [ ! -f "${DB_FILE:-data/pret.sqlite}" ]` teste si la base n'existe pas, avec `data/pret.sqlite` si `DB_FILE` n'est pas definie. `echo` ecrit le message dans les logs du conteneur. `runuser -u www-data -- php init.php` cree la base avec l'utilisateur d'Apache, pour qu'Apache puisse ensuite ecrire dedans (`pret.sqlite` appartient bien a `www-data`). `fi` ferme le `if`. `exec "$@"` remplace le script par la commande recue en `CMD` (`apache2-foreground`), Apache devient le processus principal du conteneur.
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
@@ -126,13 +130,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : partie 2, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : ~3 min. Au commit de la mise en place, Git affiche "Git is configured to convert them to 'CRLF' the next time the file is checked out", `git config core.autocrlf` donne `true`.
+- **Prompt envoyé** : « Git dit "Git is configured to convert them to 'CRLF' the next time the file is checked out", est-ce que c'est un probleme pour entrypoint.sh, et c'est quoi la solution long terme ? »
+- **Réponse retenue (résumé)** : pas genant pour les fichiers php, css ou md, mais `entrypoint.sh` est execute par Linux : en CRLF la 1ere ligne devient `#!/bin/sh\r` et le conteneur ne demarre pas. Solution long terme : `*.sh text eol=lf` dans `.gitattributes`, versionne, donc valable pour tout clone quel que soit `core.autocrlf`.
+- **Réponse rejetée ou modifiée, avec la raison** : enregistrer seulement le fichier en LF dans l'editeur, pas garde : Git peut le remettre en CRLF au prochain clone. Changer `core.autocrlf`, pas garde : reglage propre a la machine.
+- **Vérification effectuée (documentation, test, relecture du code)** : `git check-attr text eol -- seance-06/docker/entrypoint.sh` donne `eol: lf`, `file docker/entrypoint.sh` sans "CRLF", et le conteneur demarre avec "Première exécution : création de la base".
+- **Apprentissage (une phrase, avec vos mots)** : un script lance dans un conteneur Linux doit rester en LF, et c'est `.gitattributes` qui le garantit pour tout le monde.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -146,6 +150,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 |---|---|---|---|
 | `docker: request returned Internal Server Error for API route and version http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/_ping, check if the server supports the requested API version.` | Partie 1 : Docker Desktop se met en pause apres quelques minutes sans activite (Resource Saver) et la pause echoue, le moteur ne repond plus. Dans `com.docker.backend.exe.log` : `pausing VM: Post "http://ipc/pause": context deadline exceeded` | PC et Docker Desktop redemarres, Resource Saver desactive dans Settings > Resources | Laisser Resource Saver desactive, lancer `docker run --rm hello-world` avant de commencer |
 | `running WSL command wsl.exe C:\WINDOWS\System32\wsl.exe -l -v --all: context deadline exceeded` | Partie 1 : au redemarrage de Docker Desktop, WSL ne repond plus non plus, `wsl --shutdown` reste bloque | Redemarrage du PC, puis `wsl -l -v` repond | Verifier `wsl -l -v` avant de relancer Docker Desktop |
+| `GET /n-importe-quoi` : page "Erreur 404" avec "Page introuvable." mais code `200` (`curl -s -o /dev/null -w '%{http_code}'`), meme chose pour `/equipements/abc` | Partie 2 : sous Apache, la page de `notFound` est affichee avant que Flight envoie son code (`Flight::response()->status()` n'est envoye qu'a `Flight::stop()`), php a deja envoye l'en-tete 200. Avec `php -S` le code etait bien 404 | `http_response_code($code);` au debut de `erreur()` dans `app/helpers.php` : 404 sur `/n-importe-quoi` et `/equipements/abc`, `/equipements/999` toujours 404 | Verifier les codes avec `curl` sur chaque serveur utilise, pas seulement l'affichage de la page |
 
 ---
 
